@@ -137,6 +137,25 @@ window.addEventListener("storage",event=>{
   if(!state.wird||event.key!=="tajweed-wird-ack:"+state.wird.token||!event.newValue)return;
   try{applyWirdAck(JSON.parse(event.newValue))}catch{}
 });
+let progressScrollQueued=false,lastVisibleWirdKey="";
+window.addEventListener("scroll",()=>{
+  if(!state.wird||state.wirdCompleted||progressScrollQueued)return;
+  progressScrollQueued=true;
+  requestAnimationFrame(()=>{
+    progressScrollQueued=false;
+    const nodes=[...document.querySelectorAll(".ayah")];
+    const visible=nodes.find(node=>{
+      const rect=node.getBoundingClientRect();
+      return rect.bottom>window.innerHeight*.32&&rect.top<window.innerHeight*.82;
+    });
+    if(!visible)return;
+    const ayah=Number(visible.dataset.ayah),key=state.selected+":"+ayah;
+    if(key!==lastVisibleWirdKey&&inWird(state.selected,ayah)){
+      lastVisibleWirdKey=key;
+      saveWirdPosition(state.selected,ayah);
+    }
+  });
+},{passive:true});
 function showUnavailable(message) {
   const root = $("readingContent");
   root.replaceChildren();
