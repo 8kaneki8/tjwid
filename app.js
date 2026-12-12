@@ -103,13 +103,21 @@ function finishWird() {
   state.wirdPending=true;
   document.getElementById("wirdFinishButton").disabled=true;
   document.getElementById("wirdFinishStatus").textContent="جارٍ إرسال تأكيد الإكمال إلى حياتي…";
-  window.opener.postMessage({
+  const payload={
     type:"TAJWEED_WIRD_COMPLETE",token:state.wird.token,planId:state.wird.planId,taskId:state.wird.taskId,
     date:state.wird.date,startPage:state.wird.startPage,endPage:state.wird.endPage
-  },HAYATI_ORIGIN);
+  };
+  try{
+    if(window.opener&&!window.opener.closed)window.opener.postMessage(payload,HAYATI_ORIGIN);
+    else localStorage.setItem("hayati-wird-completion-request",JSON.stringify(payload));
+  }catch(error){
+    state.wirdPending=false;
+    document.getElementById("wirdFinishButton").disabled=false;
+    document.getElementById("wirdFinishStatus").textContent="تعذر إرسال الإكمال. ارجع إلى حياتي وافتح الورد من جديد ثم حاول مرة أخرى.";
+  }
 }
-window.addEventListener("message",event=>{
-  if(event.origin!==HAYATI_ORIGIN||!event.data||event.data.type!=="HAYATI_WIRD_ACK"||event.data.token!==state.wird?.token)return;
+function applyWirdAck(data) {
+  if(!data||data.type!=="HAYATI_WIRD_ACK"||data.token!==state.wird?.token)return;
   state.wirdPending=false;
   const status=document.getElementById("wirdFinishStatus");
   const button=document.getElementById("wirdFinishButton");
@@ -123,7 +131,7 @@ window.addEventListener("message",event=>{
     if(status)status.textContent=event.data.message||"تعذر حفظ الإكمال في حياتي. حاول مرة أخرى.";
     if(button)button.disabled=false;
   }
-});
+}
 
 function showUnavailable(message) {
   const root = $("readingContent");
@@ -273,7 +281,9 @@ function renderAyahs(surah) {
   const title = document.createElement("h3");
   title.textContent = "سُورَةُ " + surah.name;
   const subtitle = document.createElement("p");
-  subtitle.textContent = surah.verses + " آية";
+  subtitle.textContent = state.wird
+    ? "آيات الورد المحدد · " + surah.ayahs.filter(a=>inWird(surah.id,a.number)).length + " آية ظاهرة"
+    : surah.verses + " آية";
   heading.append(title, subtitle);
   root.append(heading);
   const text = document.createElement("div");
