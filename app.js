@@ -14,8 +14,116 @@ const SURAH_NAMES = [
 "المسد","الإخلاص","الفلق","الناس"
 ];
 const EXPECTED_AYAHS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
-const state = { surahs: [], selected: null, query: "", script: "uthmani", tajweedEnabled: false, tajweedBySurah: new Map(), tajweedLoading: new Set(), reciter: "Minshawy_Murattal_128kbps", audioAyah: null, audioSurah: null, audioSources: [], audioSourceIndex: 0 };
+const paramsAtLoad = new URLSearchParams(window.location.search);
+const rawWird = {
+  token: paramsAtLoad.get("token") || "",
+  planId: paramsAtLoad.get("planId") || "",
+  taskId: paramsAtLoad.get("taskId") || "",
+  date: paramsAtLoad.get("date") || "",
+  startSurah: Number(paramsAtLoad.get("surah")),
+  startAyah: Number(paramsAtLoad.get("ayah")),
+  endSurah: Number(paramsAtLoad.get("endSurah")),
+  endAyah: Number(paramsAtLoad.get("endAyah")),
+  startPage: Number(paramsAtLoad.get("startPage")),
+  endPage: Number(paramsAtLoad.get("endPage"))
+};
+const validWird = /^[a-zA-Z0-9-]{12,100}$/.test(rawWird.token) &&
+  Number.isInteger(rawWird.startSurah) && rawWird.startSurah >= 1 && rawWird.startSurah <= 114 &&
+  Number.isInteger(rawWird.startAyah) && rawWird.startAyah >= 1 &&
+  Number.isInteger(rawWird.endSurah) && rawWird.endSurah >= rawWird.startSurah && rawWird.endSurah <= 114 &&
+  Number.isInteger(rawWird.endAyah) && rawWird.endAyah >= 1 &&
+  Number.isInteger(rawWird.startPage) && rawWird.startPage >= 1 &&
+  Number.isInteger(rawWird.endPage) && rawWird.endPage >= rawWird.startPage && rawWird.endPage <= 604 &&
+  rawWird.endPage - rawWird.startPage <= 19 && rawWird.date && rawWird.planId && rawWird.taskId;
+const state = { surahs: [], selected: null, query: "", script: "uthmani", tajweedEnabled: false, tajweedBySurah: new Map(), tajweedLoading: new Set(), reciter: "Minshawy_Murattal_128kbps", audioAyah: null, audioSurah: null, audioSources: [], audioSourceIndex: 0, wird: validWird ? rawWird : null, wirdCompleted: false, wirdPending: false };
 const $ = id => document.getElementById(id);
+const HAYATI_ORIGIN = "https://8kaneki8.github.io";
+function verseOrder(surah, ayah) {
+  return EXPECTED_AYAHS.slice(0, surah - 1).reduce((sum, n) => sum + n, 0) + ayah;
+}
+function inWird(surah, ayah) {
+  if (!state.wird) return true;
+  const n = verseOrder(Number(surah), Number(ayah));
+  return n >= verseOrder(state.wird.startSurah, state.wird.startAyah) &&
+    n <= verseOrder(state.wird.endSurah, state.wird.endAyah);
+}
+function savedWirdPosition() {
+  if (!state.wird) return null;
+  try {
+    const saved = JSON.parse(localStorage.getItem("tajweed-wird-progress:" + state.wird.token) || "null");
+    if (saved && inWird(saved.surah, saved.ayah)) return saved;
+  } catch {}
+  return {surah:state.wird.startSurah,ayah:state.wird.startAyah};
+}
+function saveWirdPosition(surah, ayah) {
+  if (!state.wird || !inWird(surah, ayah)) return;
+  try { localStorage.setItem("tajweed-wird-progress:" + state.wird.token, JSON.stringify({surah:Number(surah),ayah:Number(ayah)})); } catch {}
+  updateWirdProgress(surah, ayah);
+}
+function updateWirdProgress(surah, ayah) {
+  if (!state.wird) return;
+  const start = verseOrder(state.wird.startSurah,state.wird.startAyah);
+  const end = verseOrder(state.wird.endSurah,state.wird.endAyah);
+  const current = Math.max(start,Math.min(end,verseOrder(surah,ayah)));
+  const total = end-start+1, done = current-start+1;
+  const bar = document.getElementById("wirdProgressBar");
+  const label = document.getElementById("wirdProgressLabel");
+  if (bar) bar.style.width = (done/total*100)+"%";
+  if (label) label.textContent = "التقدم: "+done+" من "+total+" آية · المتبقي "+Math.max(0,total-done)+" آية";
+}
+function installWirdPanel() {
+  if (!state.wird || document.getElementById("wirdSessionPanel")) return;
+  const heading = document.querySelector(".reader-section .section-heading");
+  if (!heading) return;
+  const panel = document.createElement("section");
+  panel.id = "wirdSessionPanel";
+  panel.className = "wird-session-panel";
+  panel.innerHTML = '<div class="wird-session-top"><div><strong>وردك من حياتي</strong><p id="wirdRangeLabel"></p></div><span class="wird-session-mark">۞</span></div><div class="wird-progress-track"><span id="wirdProgressBar"></span></div><p id="wirdProgressLabel" aria-live="polite"></p><div class="wird-session-actions"><button type="button" id="wirdResumeButton">متابعة القراءة</button><button type="button" id="wirdFinishButton">إنهاء الورد</button><a href="https://8kaneki8.github.io/tnzim-alwkt/" id="wirdExitLink">الخروج دون إنهاء</a></div><p id="wirdFinishStatus" role="status" aria-live="polite"></p>';
+  heading.insertAdjacentElement("afterend",panel);
+  document.body.classList.add("wird-mode");
+  document.getElementById("wirdRangeLabel").textContent = "الصفحات "+state.wird.startPage+" – "+state.wird.endPage+" · من "+SURAH_NAMES[state.wird.startSurah-1]+" آية "+state.wird.startAyah+" إلى "+SURAH_NAMES[state.wird.endSurah-1]+" آية "+state.wird.endAyah;
+  document.getElementById("wirdResumeButton").addEventListener("click",resumeWird);
+  document.getElementById("wirdFinishButton").addEventListener("click",finishWird);
+  updateWirdProgress(state.wird.startSurah,state.wird.startAyah);
+}
+function resumeWird() {
+  if (!state.wird) return;
+  const pos=savedWirdPosition();
+  selectSurah(pos.surah);
+  requestAnimationFrame(()=>document.querySelector('.ayah[data-ayah="'+pos.ayah+'"]')?.scrollIntoView({behavior:"smooth",block:"center"}));
+  document.getElementById("wirdFinishStatus").textContent="يمكنك متابعة القراءة من آخر موضع محفوظ.";
+}
+function finishWird() {
+  if (!state.wird || state.wirdCompleted || state.wirdPending) return;
+  if (!confirm("هل انتهيت من وردك اليوم؟")) return;
+  if (!window.opener || window.opener.closed) {
+    document.getElementById("wirdFinishStatus").textContent="لضمان تسجيل الإنجاز، افتح الورد من زر «فتح ورد اليوم» داخل حياتي واترك صفحة حياتي مفتوحة.";
+    return;
+  }
+  state.wirdPending=true;
+  document.getElementById("wirdFinishButton").disabled=true;
+  document.getElementById("wirdFinishStatus").textContent="جارٍ إرسال تأكيد الإكمال إلى حياتي…";
+  window.opener.postMessage({
+    type:"TAJWEED_WIRD_COMPLETE",token:state.wird.token,planId:state.wird.planId,taskId:state.wird.taskId,
+    date:state.wird.date,startPage:state.wird.startPage,endPage:state.wird.endPage
+  },HAYATI_ORIGIN);
+}
+window.addEventListener("message",event=>{
+  if(event.origin!==HAYATI_ORIGIN||!event.data||event.data.type!=="HAYATI_WIRD_ACK"||event.data.token!==state.wird?.token)return;
+  state.wirdPending=false;
+  const status=document.getElementById("wirdFinishStatus");
+  const button=document.getElementById("wirdFinishButton");
+  if(event.data.ok){
+    state.wirdCompleted=true;
+    if(status)status.textContent="ما شاء الله، أتممت وردك القرآني اليوم وتم تسجيله في حياتي بنجاح.";
+    if(button){button.textContent="✓ تم إنهاء الورد";button.disabled=true;}
+    document.getElementById("wirdResumeButton").disabled=true;
+    const exit=document.getElementById("wirdExitLink");if(exit)exit.textContent="العودة إلى حياتي وفتح الورد التالي";
+  }else{
+    if(status)status.textContent=event.data.message||"تعذر حفظ الإكمال في حياتي. حاول مرة أخرى.";
+    if(button)button.disabled=false;
+  }
+});
 
 function showUnavailable(message) {
   const root = $("readingContent");
@@ -69,8 +177,17 @@ function renderSurahs() {
   select.innerHTML = '<option value="">اختر السورة</option>';
   const q = state.query;
   const filtered = state.surahs.filter(s =>
-    !q || s.name.includes(q) || s.ayahs.some(a => a.text.includes(q))
+    (!state.wird || (s.id >= state.wird.startSurah && s.id <= state.wird.endSurah)) &&
+    (!q || s.name.includes(q) || s.ayahs.some(a => a.text.includes(q)))
   );
+  if (state.wird) {
+    const panel=$("surahList")?.closest(".surah-panel"); if(panel)panel.hidden=true;
+    const search=$("searchInput")?.closest(".search-box"); if(search)search.hidden=true;
+    const selector=$("surahSelect")?.closest(".select-wrap"); if(selector)selector.hidden=true;
+    const side=document.querySelector(".side-nav"); if(side)side.hidden=true;
+    document.querySelector(".hero")?.setAttribute("hidden","");
+    document.querySelector(".about-section")?.setAttribute("hidden","");
+  }
   $("surahCount").textContent = state.surahs.length ? state.surahs.length + " سورة" : "—";
   for (const s of state.surahs) {
     const option = document.createElement("option");
@@ -162,6 +279,7 @@ function renderAyahs(surah) {
   const text = document.createElement("div");
   text.className = "ayah-text";
   for (const ayah of surah.ayahs) {
+    if (!inWird(surah.id,ayah.number)) continue;
     const span = document.createElement("span");
     span.className = "ayah" + (state.audioAyah === ayah.number && state.audioSurah === surah.id ? " audio-current" : "");
     span.dataset.ayah = String(ayah.number);
@@ -188,13 +306,13 @@ function renderAyahs(surah) {
 
 function selectSurah(id) {
   const surah = state.surahs.find(s => s.id === Number(id));
-  if (!surah) return;
+  if (!surah || (state.wird && (surah.id < state.wird.startSurah || surah.id > state.wird.endSurah))) return;
   if (!surah.ayahs.length) {
     state.selected = surah.id;
     $("surahSelect").value = String(surah.id);
     $("currentLocation").textContent = surah.name;
-    $("prevSurah").disabled = surah.id === 1;
-    $("nextSurah").disabled = surah.id === 114;
+    $("prevSurah").disabled = state.wird ? surah.id <= state.wird.startSurah : surah.id === 1;
+    $("nextSurah").disabled = state.wird ? surah.id >= state.wird.endSurah : surah.id === 114;
     renderSurahs();
     showUnavailable("نص سورة " + surah.name + " غير متاح حاليًا؛ لم يتم إدراج نص بديل.");
     return;
@@ -206,8 +324,8 @@ function selectSurah(id) {
   $("readerStatus").textContent = state.script === "simple"
     ? "الرسم المبسط · " + surah.verses + " آية (فحص بنيوي)"
     : "تم التحقق من " + surah.verses + " آية";
-  $("prevSurah").disabled = surah.id === 1;
-  $("nextSurah").disabled = surah.id === 114;
+  $("prevSurah").disabled = state.wird ? surah.id <= state.wird.startSurah : surah.id === 1;
+  $("nextSurah").disabled = state.wird ? surah.id >= state.wird.endSurah : surah.id === 114;
   renderSurahs();
   renderAyahs(surah);
   if (state.tajweedEnabled && state.script === "uthmani") loadTajweed(surah);
@@ -224,13 +342,24 @@ async function loadQuran(preferredSurah = null) {
     const params = new URLSearchParams(window.location.search);
     const linkedSurah = Number(params.get("surah"));
     const linkedAyah = Number(params.get("ayah"));
+    installWirdPanel();
+    const resume = state.wird ? savedWirdPosition() : null;
     const hasLinkedLocation = !preferredSurah && Number.isInteger(linkedSurah) && linkedSurah >= 1 && linkedSurah <= 114;
-    let saved = preferredSurah || (hasLinkedLocation ? linkedSurah : 1);
+    let saved = preferredSurah || (resume ? resume.surah : hasLinkedLocation ? linkedSurah : 1);
     if (!preferredSurah && !hasLinkedLocation) {
       try { const stored = Number(localStorage.getItem("tajweed-bookmark")); if (Number.isInteger(stored) && stored >= 1 && stored <= 114) saved = stored; } catch {}
     }
     selectSurah(saved);
-    if (hasLinkedLocation && Number.isInteger(linkedAyah) && linkedAyah >= 1) {
+    if (state.wird) {
+      const pos=resume||{surah:state.wird.startSurah,ayah:state.wird.startAyah};
+      if(state.selected!==pos.surah)selectSurah(pos.surah);
+      requestAnimationFrame(()=>{
+        const target=document.querySelector('.ayah[data-ayah="'+pos.ayah+'"]');
+        if(target)target.scrollIntoView({behavior:"smooth",block:"center"});
+      });
+      updateWirdProgress(pos.surah,pos.ayah);
+      updateAudioStatus("وردك محدد من حياتي؛ اضغط الآية لبدء الاستماع.");
+    } else if (hasLinkedLocation && Number.isInteger(linkedAyah) && linkedAyah >= 1) {
       const target = document.querySelector('.ayah[data-ayah="' + linkedAyah + '"]');
       if (target) {
         target.classList.add("audio-current");
@@ -371,7 +500,8 @@ function stopRecitation() {
 }
 function playAyah(number) {
   const surah = state.surahs.find(item => item.id === state.selected);
-  if (!surah || !surah.ayahs.some(item => item.number === Number(number))) return;
+  if (!surah || !inWird(surah.id,Number(number)) || !surah.ayahs.some(item => item.number === Number(number))) return;
+  saveWirdPosition(surah.id,Number(number));
   state.audioAyah = Number(number);
   state.audioSurah = surah.id;
   state.audioSources = audioFallbackUrls(surah.id, Number(number));
@@ -401,7 +531,7 @@ $("recitationAudio").addEventListener("playing", () => {
 function moveAudioAyah(direction) {
   const surah = state.surahs.find(item => item.id === state.selected); if (!surah) return;
   const current = state.audioSurah === surah.id && state.audioAyah ? state.audioAyah : 1;
-  const next = current + direction; if (next < 1 || next > surah.verses) return;
+  const next = current + direction; if (next < 1 || next > surah.verses || !inWird(surah.id,next)) return;
   playAyah(next);
 }
 $("reciterSelect").addEventListener("change", event => {
@@ -414,8 +544,8 @@ $("prevAyahAudio").addEventListener("click", () => moveAudioAyah(-1));
 $("nextAyahAudio").addEventListener("click", () => moveAudioAyah(1));
 $("recitationAudio").addEventListener("ended", () => {
   const surah = state.surahs.find(item => item.id === state.audioSurah);
-  if (surah && state.audioAyah < surah.verses) playAyah(state.audioAyah + 1);
-  else updateAudioStatus("انتهت تلاوة سورة " + (surah ? surah.name : "") + ".");
+  if (surah && state.audioAyah < surah.verses && inWird(surah.id,state.audioAyah+1)) playAyah(state.audioAyah + 1);
+  else updateAudioStatus(state.wird ? "انتهت تلاوة الآية المحددة. يمكنك متابعة القراءة أو إنهاء الورد." : "انتهت تلاوة سورة " + (surah ? surah.name : "") + ".");
 });
 $("recitationAudio").addEventListener("play", () => { $("playSelectedAyah").textContent = "إعادة تشغيل الآية"; });
 $("recitationAudio").addEventListener("pause", () => {
