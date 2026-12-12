@@ -101,7 +101,9 @@ function finishWird() {
   document.getElementById("wirdFinishStatus").textContent="جارٍ إرسال تأكيد الإكمال إلى حياتي…";
   const payload={
     type:"TAJWEED_WIRD_COMPLETE",token:state.wird.token,planId:state.wird.planId,taskId:state.wird.taskId,
-    date:state.wird.date,startPage:state.wird.startPage,endPage:state.wird.endPage
+    date:state.wird.date,startPage:state.wird.startPage,endPage:state.wird.endPage,
+    startSurah:state.wird.startSurah,startAyah:state.wird.startAyah,
+    endSurah:state.wird.endSurah,endAyah:state.wird.endAyah
   };
   try{
     if(window.opener&&!window.opener.closed)window.opener.postMessage(payload,HAYATI_ORIGIN);
