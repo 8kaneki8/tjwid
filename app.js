@@ -96,10 +96,6 @@ function resumeWird() {
 function finishWird() {
   if (!state.wird || state.wirdCompleted || state.wirdPending) return;
   if (!confirm("هل انتهيت من وردك اليوم؟")) return;
-  if (!window.opener || window.opener.closed) {
-    document.getElementById("wirdFinishStatus").textContent="لضمان تسجيل الإنجاز، افتح الورد من زر «فتح ورد اليوم» داخل حياتي واترك صفحة حياتي مفتوحة.";
-    return;
-  }
   state.wirdPending=true;
   document.getElementById("wirdFinishButton").disabled=true;
   document.getElementById("wirdFinishStatus").textContent="جارٍ إرسال تأكيد الإكمال إلى حياتي…";
@@ -121,18 +117,26 @@ function applyWirdAck(data) {
   state.wirdPending=false;
   const status=document.getElementById("wirdFinishStatus");
   const button=document.getElementById("wirdFinishButton");
-  if(event.data.ok){
+  if(data.ok){
     state.wirdCompleted=true;
     if(status)status.textContent="ما شاء الله، أتممت وردك القرآني اليوم وتم تسجيله في حياتي بنجاح.";
     if(button){button.textContent="✓ تم إنهاء الورد";button.disabled=true;}
     document.getElementById("wirdResumeButton").disabled=true;
     const exit=document.getElementById("wirdExitLink");if(exit)exit.textContent="العودة إلى حياتي وفتح الورد التالي";
   }else{
-    if(status)status.textContent=event.data.message||"تعذر حفظ الإكمال في حياتي. حاول مرة أخرى.";
+    if(status)status.textContent=data.message||"تعذر حفظ الإكمال في حياتي. حاول مرة أخرى.";
     if(button)button.disabled=false;
   }
 }
 
+window.addEventListener("message",event=>{
+  if(event.origin!==HAYATI_ORIGIN)return;
+  applyWirdAck(event.data);
+});
+window.addEventListener("storage",event=>{
+  if(!state.wird||event.key!=="tajweed-wird-ack:"+state.wird.token||!event.newValue)return;
+  try{applyWirdAck(JSON.parse(event.newValue))}catch{}
+});
 function showUnavailable(message) {
   const root = $("readingContent");
   root.replaceChildren();
