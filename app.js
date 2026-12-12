@@ -14,7 +14,7 @@ const SURAH_NAMES = [
 "المسد","الإخلاص","الفلق","الناس"
 ];
 const EXPECTED_AYAHS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
-const state = { surahs: [], selected: null, query: "", script: "uthmani", tajweedEnabled: false, tajweedBySurah: new Map(), tajweedLoading: new Set(), reciter: "Minshawy_Murattal_128kbps", audioAyah: null, audioSurah: null };
+const state = { surahs: [], selected: null, query: "", script: "uthmani", tajweedEnabled: false, tajweedBySurah: new Map(), tajweedLoading: new Set(), reciter: "Minshawy_Murattal_128kbps", audioAyah: null, audioSurah: null, audioSources: [], audioSourceIndex: 0 };
 const $ = id => document.getElementById(id);
 
 function showUnavailable(message) {
@@ -292,14 +292,55 @@ $("bookmarkState").addEventListener("click", () => {
 });
 $("prevSurah").addEventListener("click", () => state.selected > 1 && selectSurah(state.selected - 1));
 $("nextSurah").addEventListener("click", () => state.selected < 114 && selectSurah(state.selected + 1));
-function audioFileUrl(surahId, ayahNumber) {
+function audioFileUrls(surahId, ayahNumber) {
   const pad = value => String(value).padStart(3, "0");
-  return "https://everyayah.com/data/" + state.reciter + "/" + pad(surahId) + pad(ayahNumber) + ".mp3";
+  const file = pad(surahId) + pad(ayahNumber) + ".mp3";
+  const everyAyah = "https://everyayah.com/data/" + state.reciter + "/" + file;
+  const quranFoundationFolders = {
+    Minshawy_Murattal_128kbps: "Minshawy/Murattal/mp3",
+    Abdul_Basit_Murattal_192kbps: "AbdulBaset/Murattal/mp3",
+    Alafasy_128kbps: "Alafasy/mp3",
+    Husary_128kbps: "Husary/mp3"
+  };
+  const folder = quranFoundationFolders[state.reciter];
+  const fallback = folder ? "https://verses.quran.foundation/" + folder + "/" + file : null;
+  return fallback ? [everyAyah, fallback] : [everyAyah];
 }
 function updateAudioStatus(message) { $("audioAyahStatus").textContent = message; }
+function startAudioSource(index) {
+  const audio = $("recitationAudio");
+  const source = state.audioSources[index];
+  if (!source) {
+    updateAudioStatus("تعذر تحميل هذه التلاوة من المصادر المتاحة. تحقق من اتصال الإنترنت ثم حاول مجددًا.");
+    return;
+  }
+  state.audioSourceIndex = index;
+  audio.pause();
+  audio.src = source;
+  audio.load();
+  const playRequest = audio.play();
+  if (playRequest && typeof playRequest.catch === "function") {
+    playRequest.catch(error => {
+      if (audio.error) return;
+      if (error && error.name === "NotAllowedError") {
+        updateAudioStatus("اضغط زر التشغيل داخل مشغل الصوت للسماح بالتشغيل.");
+      } else {
+        updateAudioStatus("جارٍ محاولة تشغيل مصدر صوت بديل…");
+      }
+    });
+  }
+}
+function tryNextAudioSource() {
+  if (state.audioSourceIndex + 1 < state.audioSources.length) {
+    updateAudioStatus("المصدر الصوتي الأول غير متاح؛ جارٍ تجربة مصدر بديل…");
+    startAudioSource(state.audioSourceIndex + 1);
+  } else {
+    updateAudioStatus("لم نتمكن من تحميل الصوت. تحقق من اتصال الإنترنت أو جرّب مرة أخرى لاحقًا.");
+  }
+}
 function stopRecitation() {
   const audio = $("recitationAudio"); audio.pause(); audio.removeAttribute("src"); audio.load();
-  state.audioAyah = null; state.audioSurah = null;
+  state.audioAyah = null; state.audioSurah = null; state.audioSources = []; state.audioSourceIndex = 0;
   $("playSelectedAyah").textContent = "تشغيل الآية";
   document.querySelectorAll(".ayah.audio-current").forEach(node => node.classList.remove("audio-current"));
 }
@@ -308,14 +349,21 @@ async function playAyah(number) {
   if (!surah || !surah.ayahs.some(item => item.number === Number(number))) return;
   const audio = $("recitationAudio");
   state.audioAyah = Number(number); state.audioSurah = surah.id;
+  state.audioSources = audioFileUrls(surah.id, Number(number));
+  state.audioSourceIndex = 0;
   renderAyahs(surah);
   const active = document.querySelector('.ayah[data-ayah="' + number + '"]');
   if (active) active.scrollIntoView({ behavior: "smooth", block: "nearest" });
   $("playSelectedAyah").textContent = "إعادة تشغيل الآية";
-  updateAudioStatus("الآن: سورة " + surah.name + " · الآية " + number);
-  audio.pause(); audio.src = audioFileUrl(surah.id, Number(number)); audio.load();
-  try { await audio.play(); } catch { updateAudioStatus("تعذر بدء الصوت تلقائيًا. اضغط زر التشغيل داخل مشغل الصوت."); }
+  updateAudioStatus("جارٍ تحميل سورة " + surah.name + " · الآية " + number + "…");
+  startAudioSource(0);
 }
+$("recitationAudio").addEventListener("error", () => {
+  if (state.audioSources.length) tryNextAudioSource();
+});
+$("recitationAudio").addEventListener("canplay", () => {
+  updateAudioStatus("يتم تشغيل التلاوة الآن.");
+});
 function moveAudioAyah(direction) {
   const surah = state.surahs.find(item => item.id === state.selected); if (!surah) return;
   const current = state.audioSurah === surah.id && state.audioAyah ? state.audioAyah : 1;
