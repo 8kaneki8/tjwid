@@ -307,28 +307,6 @@ function audioFallbackUrls(surahId, ayahNumber) {
     "https://everyayah.com/data/" + folder + "/" + file
   ];
 }
-async function resolveAudioUrls(surahId, ayahNumber) {
-  const recitationId = RECITATION_IDS[state.reciter];
-  const fallback = audioFallbackUrls(surahId, ayahNumber);
-  if (!recitationId) return fallback;
-  try {
-    const response = await fetch(
-      "https://api.quran.com/api/v4/recitations/" + recitationId +
-      "/by_ayah/" + surahId + ":" + ayahNumber + "?fields=verse_key,url",
-      { cache: "no-store" }
-    );
-    if (!response.ok) return fallback;
-    const payload = await response.json();
-    const rawUrl = payload.audio_files && payload.audio_files[0] && payload.audio_files[0].url;
-    if (!rawUrl) return fallback;
-    const primary = /^https?:\/\//i.test(rawUrl)
-      ? rawUrl
-      : "https://verses.quran.foundation/" + String(rawUrl).replace(/^\//, "");
-    return [primary, ...fallback.filter(url => url !== primary)];
-  } catch {
-    return fallback;
-  }
-}
 function updateAudioStatus(message) { $("audioAyahStatus").textContent = message; }
 function formatAudioTime(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
@@ -375,21 +353,19 @@ function stopRecitation() {
   updateAudioStatus("تم إيقاف التلاوة.");
   document.querySelectorAll(".ayah.audio-current").forEach(node => node.classList.remove("audio-current"));
 }
-async function playAyah(number) {
+function playAyah(number) {
   const surah = state.surahs.find(item => item.id === state.selected);
   if (!surah || !surah.ayahs.some(item => item.number === Number(number))) return;
   state.audioAyah = Number(number);
   state.audioSurah = surah.id;
-  state.audioSources = [];
+  state.audioSources = audioFallbackUrls(surah.id, Number(number));
   state.audioSourceIndex = 0;
   renderAyahs(surah);
   const active = document.querySelector('.ayah[data-ayah="' + number + '"]');
   if (active) active.scrollIntoView({ behavior: "smooth", block: "nearest" });
   $("playSelectedAyah").textContent = "إعادة تشغيل الآية";
-  updateAudioStatus("جارٍ تجهيز تلاوة سورة " + surah.name + " · الآية " + number + "…");
-  const sources = await resolveAudioUrls(surah.id, Number(number));
-  if (state.audioSurah !== surah.id || state.audioAyah !== Number(number)) return;
-  state.audioSources = sources;
+  updateAudioStatus("جارٍ تحميل تلاوة سورة " + surah.name + " · الآية " + number + "…");
+  // Start immediately inside the user's click gesture so browser autoplay rules do not block it.
   startAudioSource(0);
 }
 $("recitationAudio").addEventListener("error", () => {
