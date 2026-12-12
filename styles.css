@@ -425,3 +425,32 @@ body{padding-right:238px}
  .topbar{padding-inline:14px}
 }
 @media(prefers-reduced-motion:reduce){.side-link{transition:none}}
+
+/* Focused session launched from Hayati */
+.wird-session-panel{margin:0 0 22px;padding:18px 22px;background:#fff;border:1px solid #c9d9ec;border-radius:14px;box-shadow:0 12px 32px rgba(24,67,120,.07)}
+.wird-session-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wird-session-top strong{font-size:16px;color:#174b8a}
+.wird-session-top p{margin:5px 0 12px;color:#71819a;font-size:12px;line-height:1.8}
+.wird-session-mark{font-family:"Amiri Quran",serif;font-size:30px;color:#4b9ee8}
+.wird-progress-track{height:9px;background:#e8f2fc;border-radius:99px;overflow:hidden}
+.wird-progress-track span{display:block;width:0;height:100%;background:linear-gradient(90deg,#6aa9e8,#174b8a);border-radius:99px;transition:width .25s}
+#wirdProgressLabel{font-size:11px;color:#71819a;margin:8px 0 12px}
+.wird-session-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.wird-session-actions button{border:0;border-radius:9px;padding:10px 16px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+#wirdResumeButton{background:#e8f2fc;color:#174b8a}
+#wirdFinishButton{background:#174b8a;color:#fff}
+.wird-session-actions button:disabled{opacity:.55;cursor:not-allowed}
+#wirdExitLink{font-size:11px;color:#71819a;text-decoration:none;padding:8px}
+#wirdFinishStatus{min-height:18px;margin:10px 0 0;font-size:12px;color:#174b8a}
+body.wird-mode .side-nav,body.wird-mode .hero,body.wird-mode .about-section{display:none!important}
+body.wird-mode .topbar{padding-inline:clamp(16px,5vw,70px)}
+body.wird-mode .top-nav{display:none}
+body.wird-mode .reader-section{padding-top:35px;max-width:1200px;margin:auto}
+body.wird-mode .reader-layout{grid-template-columns:minmax(0,1fr)}
+body.wird-mode .surah-panel{display:none!important}
+body.wird-mode .reader-tools .search-box,body.wird-mode .reader-tools .select-wrap{display:none!important}
+body.wird-mode .mushaf-panel{min-height:520px}
+body.dark .wird-session-panel{background:var(--surface);border-color:var(--line)}
+body.dark .wird-session-top strong,body.dark #wirdFinishStatus{color:var(--green2)}
+body.dark .wird-progress-track{background:var(--soft)}
+@media(max-width:760px){.wird-session-panel{padding:15px}.wird-session-actions{gap:6px}.wird-session-actions button{flex:1;padding:10px 8px}.wird-session-actions a{width:100%;text-align:center}}
