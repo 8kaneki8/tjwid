@@ -303,8 +303,8 @@ function audioFallbackUrls(surahId, ayahNumber) {
   const file = pad(surahId) + pad(ayahNumber) + ".mp3";
   const folder = state.reciter;
   return [
-    "https://cdn.mp3quran.net/verse/data/" + folder + "/" + file,
-    "https://everyayah.com/data/" + folder + "/" + file
+    "https://everyayah.com/data/" + folder + "/" + file,
+    "https://cdn.mp3quran.net/verse/data/" + folder + "/" + file
   ];
 }
 function updateAudioStatus(message) { $("audioAyahStatus").textContent = message; }
@@ -323,6 +323,8 @@ function startAudioSource(index) {
   }
   state.audioSourceIndex = index;
   audio.pause();
+  audio.muted = false;
+  audio.volume = 1;
   audio.src = source;
   audio.load();
   updateAudioStatus("جارٍ تحميل الصوت…");
@@ -332,14 +334,16 @@ function startAudioSource(index) {
       if (error && error.name === "NotAllowedError") {
         updateAudioStatus("اضغط زر التشغيل داخل مشغل الصوت للسماح بالتشغيل.");
       } else {
-        tryNextAudioSource();
+        tryNextAudioSource(index);
       }
     });
   }
 }
-function tryNextAudioSource() {
-  if (state.audioSourceIndex + 1 < state.audioSources.length) {
-    startAudioSource(state.audioSourceIndex + 1);
+function tryNextAudioSource(failedIndex = state.audioSourceIndex) {
+  // Ignore duplicate error notifications from the same failed source.
+  if (failedIndex !== state.audioSourceIndex) return;
+  if (failedIndex + 1 < state.audioSources.length) {
+    startAudioSource(failedIndex + 1);
   } else {
     updateAudioStatus("فشل تحميل التلاوة. جرّب اتصالًا آخر أو أعد المحاولة لاحقًا.");
   }
@@ -369,7 +373,7 @@ function playAyah(number) {
   startAudioSource(0);
 }
 $("recitationAudio").addEventListener("error", () => {
-  if (state.audioSources.length) tryNextAudioSource();
+  if (state.audioSources.length) tryNextAudioSource(state.audioSourceIndex);
 });
 $("recitationAudio").addEventListener("loadedmetadata", () => {
   const audio = $("recitationAudio");
