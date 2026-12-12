@@ -221,11 +221,23 @@ async function loadQuran(preferredSurah = null) {
     state.surahs = parseCorpus(raw);
     renderSurahs();
     $("readerStatus").textContent = "تم التحقق من 114 سورة و6236 آية";
-    let saved = preferredSurah || 1;
-    if (!preferredSurah) {
+    const params = new URLSearchParams(window.location.search);
+    const linkedSurah = Number(params.get("surah"));
+    const linkedAyah = Number(params.get("ayah"));
+    const hasLinkedLocation = !preferredSurah && Number.isInteger(linkedSurah) && linkedSurah >= 1 && linkedSurah <= 114;
+    let saved = preferredSurah || (hasLinkedLocation ? linkedSurah : 1);
+    if (!preferredSurah && !hasLinkedLocation) {
       try { const stored = Number(localStorage.getItem("tajweed-bookmark")); if (Number.isInteger(stored) && stored >= 1 && stored <= 114) saved = stored; } catch {}
     }
     selectSurah(saved);
+    if (hasLinkedLocation && Number.isInteger(linkedAyah) && linkedAyah >= 1) {
+      const target = document.querySelector('.ayah[data-ayah="' + linkedAyah + '"]');
+      if (target) {
+        target.classList.add("audio-current");
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        updateAudioStatus("موضع وردك من حياتي: اضغط الآية لبدء الاستماع.");
+      }
+    }
   } catch (error) {
     state.surahs = SURAH_NAMES.map((name, index) => ({
       id: index + 1, name, verses: EXPECTED_AYAHS[index], ayahs: []
