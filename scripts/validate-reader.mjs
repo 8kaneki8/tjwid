@@ -57,6 +57,10 @@ check(app.includes("const firstAvailableAyah = surah.ayahs.find(item => inWird(s
   "Previous/next audio controls do not respect the first allowed ayah in a linked wird.");
 
 check(app.includes("function pageForVerse"), "Reader page lookup function is missing.");
+check(app.includes("function reportWirdProgress(position)"), "Reader progress is not reported to Hayati.");
+check(app.includes("TAJWEED_WIRD_PROGRESS"), "Reader progress message type is missing.");
+check(app.includes("resumeSurah"), "Reader cannot resume from the last Hayati-saved position.");
+check(app.includes("Hayati opener is unavailable"), "Completion must not rely on cross-origin localStorage.");
 check(app.includes("page-number-marker"), "Page boundary markers are missing.");
 check(app.includes("pageForVerse(state.wird.endSurah,state.wird.endAyah) === state.wird.endPage"),
   "Wird completion is not gated by the exact ending page.");
