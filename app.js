@@ -25,7 +25,9 @@ const rawWird = {
   endSurah: Number(paramsAtLoad.get("endSurah") || paramsAtLoad.get("end_surah")),
   endAyah: Number(paramsAtLoad.get("endAyah") || paramsAtLoad.get("end_ayah")),
   startPage: Number(paramsAtLoad.get("startPage")),
-  endPage: Number(paramsAtLoad.get("endPage"))
+  endPage: Number(paramsAtLoad.get("endPage")),
+  resumeSurah: Number(paramsAtLoad.get("resumeSurah")) || null,
+  resumeAyah: Number(paramsAtLoad.get("resumeAyah")) || null
 };
 const validWird = /^[a-zA-Z0-9-]{12,100}$/.test(rawWird.token) &&
   Number.isInteger(rawWird.startSurah) && rawWird.startSurah >= 1 && rawWird.startSurah <= 114 &&
@@ -81,12 +83,26 @@ function savedWirdPosition() {
     const saved = JSON.parse(localStorage.getItem("tajweed-wird-progress:" + state.wird.token) || "null");
     if (saved && inWird(saved.surah, saved.ayah)) return saved;
   } catch {}
+  if (state.wird.resumeSurah && state.wird.resumeAyah && inWird(state.wird.resumeSurah,state.wird.resumeAyah)) return {surah:state.wird.resumeSurah,ayah:state.wird.resumeAyah};
   return {surah:state.wird.startSurah,ayah:state.wird.startAyah};
 }
 function saveWirdPosition(surah, ayah) {
   if (!state.wird || !inWird(surah, ayah)) return;
-  try { localStorage.setItem("tajweed-wird-progress:" + state.wird.token, JSON.stringify({surah:Number(surah),ayah:Number(ayah)})); } catch {}
+  const position={surah:Number(surah),ayah:Number(ayah)};
+  try { localStorage.setItem("tajweed-wird-progress:" + state.wird.token, JSON.stringify(position)); } catch {}
   updateWirdProgress(surah, ayah);
+  reportWirdProgress(position);
+}
+function reportWirdProgress(position) {
+  if (!state.wird || !position || !inWird(position.surah,position.ayah)) return;
+  const payload={
+    type:"TAJWEED_WIRD_PROGRESS",token:state.wird.token,planId:state.wird.planId,taskId:state.wird.taskId,
+    date:state.wird.date,startPage:state.wird.startPage,endPage:state.wird.endPage,
+    startSurah:state.wird.startSurah,startAyah:state.wird.startAyah,
+    endSurah:state.wird.endSurah,endAyah:state.wird.endAyah,
+    currentSurah:Number(position.surah),currentAyah:Number(position.ayah),updatedAt:Date.now()
+  };
+  try { if(window.opener&&!window.opener.closed) window.opener.postMessage(payload,HAYATI_ORIGIN); } catch {}
 }
 function updateWirdProgress(surah, ayah) {
   if (!state.wird) return;
@@ -97,7 +113,7 @@ function updateWirdProgress(surah, ayah) {
   const bar = document.getElementById("wirdProgressBar");
   const label = document.getElementById("wirdProgressLabel");
   if (bar) bar.style.width = (done/total*100)+"%";
-  if (label) label.textContent = "التقدم: "+done+" من "+total+" آية · المتبقي "+Math.max(0,total-done)+" آية";
+  if (label) label.textContent = "موضعك الحالي: "+done+" من "+total+" آية ضمن الورد · المتبقي حتى نهايته "+Math.max(0,total-done)+" آية";
   const finishButton = document.getElementById("wirdFinishButton");
   const pageMapMatches = MUSHAF_PAGE_MAP_VALID &&
     pageForVerse(state.wird.startSurah,state.wird.startAyah) === state.wird.startPage &&
@@ -131,6 +147,7 @@ function resumeWird() {
   const pos=savedWirdPosition();
   selectSurah(pos.surah);
   requestAnimationFrame(()=>document.querySelector('.ayah[data-ayah="'+pos.ayah+'"]')?.scrollIntoView({behavior:"smooth",block:"center"}));
+  saveWirdPosition(pos.surah,pos.ayah);
   document.getElementById("wirdFinishStatus").textContent="يمكنك متابعة القراءة من آخر موضع محفوظ.";
 }
 function finishWird() {
@@ -159,12 +176,12 @@ function finishWird() {
     endSurah:state.wird.endSurah,endAyah:state.wird.endAyah
   };
   try{
-    if(window.opener&&!window.opener.closed)window.opener.postMessage(payload,HAYATI_ORIGIN);
-    else localStorage.setItem("hayati-wird-completion-request",JSON.stringify(payload));
+    if(window.opener&&!window.opener.closed) window.opener.postMessage(payload,HAYATI_ORIGIN);
+    else throw new Error("Hayati opener is unavailable");
   }catch(error){
     state.wirdPending=false;
     document.getElementById("wirdFinishButton").disabled=false;
-    document.getElementById("wirdFinishStatus").textContent="تعذر إرسال الإكمال. ارجع إلى حياتي وافتح الورد من جديد ثم حاول مرة أخرى.";
+    document.getElementById("wirdFinishStatus").textContent="لا يمكن تأكيد الإنجاز لأن نافذة حياتي الأصلية غير متصلة. افتح الورد من زر حياتي ثم أعد المحاولة.";
   }
 }
 function applyWirdAck(data) {
