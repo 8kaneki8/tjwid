@@ -70,6 +70,12 @@ function updateWirdProgress(surah, ayah) {
   const label = document.getElementById("wirdProgressLabel");
   if (bar) bar.style.width = (done/total*100)+"%";
   if (label) label.textContent = "التقدم: "+done+" من "+total+" آية · المتبقي "+Math.max(0,total-done)+" آية";
+  const finishButton = document.getElementById("wirdFinishButton");
+  const reachedEnd = Number(surah) === state.wird.endSurah && Number(ayah) >= state.wird.endAyah;
+  if (finishButton && !state.wirdCompleted && !state.wirdPending) {
+    finishButton.disabled = !reachedEnd;
+    finishButton.title = reachedEnd ? "وصلت إلى نهاية الورد؛ يمكنك إنهاؤه الآن." : "أكمل قراءة الصفحات المحددة حتى آخر آية لتفعيل الإنهاء.";
+  }
 }
 function installWirdPanel() {
   if (!state.wird || document.getElementById("wirdSessionPanel")) return;
@@ -78,7 +84,7 @@ function installWirdPanel() {
   const panel = document.createElement("section");
   panel.id = "wirdSessionPanel";
   panel.className = "wird-session-panel";
-  panel.innerHTML = '<div class="wird-session-top"><div><strong>وردك من حياتي</strong><p id="wirdRangeLabel"></p></div><span class="wird-session-mark">۞</span></div><div class="wird-progress-track"><span id="wirdProgressBar"></span></div><p id="wirdProgressLabel" aria-live="polite"></p><div class="wird-session-actions"><button type="button" id="wirdResumeButton">متابعة القراءة</button><button type="button" id="wirdFinishButton">إنهاء الورد</button><a href="https://8kaneki8.github.io/tnzim-alwkt/" id="wirdExitLink">الخروج دون إنهاء</a></div><p id="wirdFinishStatus" role="status" aria-live="polite"></p>';
+  panel.innerHTML = '<div class="wird-session-top"><div><strong>وردك من حياتي</strong><p id="wirdRangeLabel"></p></div><span class="wird-session-mark">۞</span></div><div class="wird-progress-track"><span id="wirdProgressBar"></span></div><p id="wirdProgressLabel" aria-live="polite"></p><div class="wird-session-actions"><button type="button" id="wirdResumeButton">متابعة القراءة</button><button type="button" id="wirdFinishButton" disabled title="أكمل قراءة الصفحات المحددة حتى آخر آية لتفعيل الإنهاء.">إنهاء الورد</button><a href="https://8kaneki8.github.io/tnzim-alwkt/" id="wirdExitLink">الخروج دون إنهاء</a></div><p id="wirdFinishStatus" role="status" aria-live="polite"></p>';
   heading.insertAdjacentElement("afterend",panel);
   document.body.classList.add("wird-mode");
   document.getElementById("wirdRangeLabel").textContent = "الصفحات "+state.wird.startPage+" – "+state.wird.endPage+" · من "+SURAH_NAMES[state.wird.startSurah-1]+" آية "+state.wird.startAyah+" إلى "+SURAH_NAMES[state.wird.endSurah-1]+" آية "+state.wird.endAyah;
@@ -95,7 +101,13 @@ function resumeWird() {
 }
 function finishWird() {
   if (!state.wird || state.wirdCompleted || state.wirdPending) return;
-  if (!confirm("هل انتهيت من وردك اليوم؟")) return;
+  const saved = savedWirdPosition();
+  const reachedEnd = saved && saved.surah === state.wird.endSurah && saved.ayah >= state.wird.endAyah;
+  if (!reachedEnd) {
+    document.getElementById("wirdFinishStatus").textContent = "أكمل الصفحات المحددة حتى آخر آية في الورد، وبعدها سيتاح لك زر الإنهاء.";
+    return;
+  }
+  if (!confirm("هل انتهيت من قراءة صفحات وردك المحددة؟")) return;
   state.wirdPending=true;
   document.getElementById("wirdFinishButton").disabled=true;
   document.getElementById("wirdFinishStatus").textContent="جارٍ إرسال تأكيد الإكمال إلى حياتي…";
@@ -124,7 +136,9 @@ function applyWirdAck(data) {
     if(status)status.textContent="ما شاء الله، أتممت وردك القرآني اليوم وتم تسجيله في حياتي بنجاح.";
     if(button){button.textContent="✓ تم إنهاء الورد";button.disabled=true;}
     document.getElementById("wirdResumeButton").disabled=true;
-    const exit=document.getElementById("wirdExitLink");if(exit)exit.textContent="العودة إلى حياتي وفتح الورد التالي";
+    const exit=document.getElementById("wirdExitLink");if(exit)exit.textContent="جارٍ الرجوع إلى حياتي…";
+    document.getElementById("wirdResumeButton").disabled=true;
+    window.setTimeout(()=>{ window.location.assign("https://8kaneki8.github.io/tnzim-alwkt/"); },900);
   }else{
     if(status)status.textContent=data.message||"تعذر حفظ الإكمال في حياتي. حاول مرة أخرى.";
     if(button)button.disabled=false;
