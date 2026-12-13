@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
   <aside class="side-nav" aria-label="القائمة الجانبية">
@@ -59,6 +59,18 @@
         <aside class="surah-panel"><div class="panel-title"><h3>فهرس السور</h3><span id="surahCount">—</span></div><div id="surahList" class="surah-list"><p class="muted">جارٍ تجهيز فهرس السور…</p></div></aside>
         <article class="mushaf-panel" aria-live="polite">
           <div class="mushaf-top"><span class="page-label" id="currentLocation">المصحف الشريف</span><span class="mushaf-edition">رسم عثماني · حفص</span><button class="bookmark" id="bookmarkState" type="button">♡ حفظ موضع القراءة</button></div>
+          <div class="reader-display-controls" role="toolbar" aria-label="إعدادات عرض المصحف">
+            <div class="zoom-controls" aria-label="تكبير نص القرآن">
+              <button id="readerZoomOut" type="button" aria-label="تصغير النص" title="تصغير">−</button>
+              <output id="readerZoomValue" aria-live="polite">100%</output>
+              <button id="readerZoomIn" type="button" aria-label="تكبير النص" title="تكبير">+</button>
+              <button id="readerZoomReset" type="button" class="zoom-reset">الحجم الافتراضي</button>
+            </div>
+            <div class="reader-view-controls">
+              <button id="readerFocusToggle" type="button" aria-pressed="false">وضع القراءة</button>
+              <button id="readerFullscreenToggle" type="button" aria-pressed="false">ملء الشاشة</button>
+            </div>
+          </div>
           <div id="readingContent" class="reading-content">
             <div class="loading-state"><div class="loading-symbol">۞</div><h3>القرآن الكريم</h3><p>يجري تجهيز بيانات المصحف من مصدر موثوق.</p><small>لن نعرض نصًا قرآنيًا قبل التحقق من مصدره وسلامته.</small></div>
           </div>
@@ -70,6 +82,6 @@
     <section class="about-section" id="about"><div class="about-icon">۞</div><div><p class="eyebrow">أمانة النص</p><h2>القرآن يُنقل كما أُنزل</h2><p>نعتمد نصًا موثقًا برواية حفص عن عاصم، ونحافظ عليه دون إعادة صياغة أو تعديل. لن تُفعّل القراءة الكاملة حتى تجتاز بيانات النص اختبارات التحقق.</p><a href="https://tanzil.net" target="_blank" rel="noopener noreferrer">مصدر النص القرآني: مشروع تنزيل ↗</a></div></section>
   </main>
   <footer><span>تجويد</span><span>اللهم اجعل القرآن ربيع قلوبنا</span><span>رواية حفص عن عاصم</span></footer>
-  <script src="app.js?v=9" defer></script>
+  <script src="app.js?v=10" defer></script>
 </body>
 </html>
