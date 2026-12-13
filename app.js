@@ -44,6 +44,8 @@ function verseOrder(surah, ayah) {
 
 const MUSHAF_PAGE_STARTS = Array.isArray(window.TAJWEED_PAGE_STARTS) ? window.TAJWEED_PAGE_STARTS : [];
 const MUSHAF_PAGE_MAP_VALID = MUSHAF_PAGE_STARTS.length === 604 &&
+  MUSHAF_PAGE_STARTS[0]?.surah === 1 && MUSHAF_PAGE_STARTS[0]?.ayah === 1 &&
+  MUSHAF_PAGE_STARTS[603]?.surah === 112 && MUSHAF_PAGE_STARTS[603]?.ayah === 1 &&
   MUSHAF_PAGE_STARTS.every((item,index,array) => item && Number.isInteger(item.surah) &&
     item.surah >= 1 && item.surah <= 114 && Number.isInteger(item.ayah) && item.ayah >= 1 &&
     item.ayah <= EXPECTED_AYAHS[item.surah - 1] &&
