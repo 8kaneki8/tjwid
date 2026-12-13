@@ -47,6 +47,9 @@ for (let i = 0; i < pages.length; i++) {
 
 check(app.includes(String.raw`/^\d{4}-\d{2}-\d{2}$/`),
   "Linked wird date must use a valid ISO calendar date.");
+check(!app.includes("rawWird.endPage - rawWird.startPage <= 19"), "Linked wird still has an arbitrary 20-page maximum.");
+check(app.includes("function installWirdPanel()"), "Linked wird session panel is missing.");
+check(app.includes("تعذر تفعيل جلسة الورد"), "Invalid linked wird URLs must show a visible explanation.");
 check(app.includes("rawWird.startAyah <= EXPECTED_AYAHS[rawWird.startSurah - 1]"),
   "Linked wird start ayah is not bounded by the selected surah.");
 check(app.includes("(rawWird.startSurah < rawWird.endSurah || rawWird.startAyah <= rawWird.endAyah)"),
