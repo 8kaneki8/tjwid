@@ -616,4 +616,80 @@ $("recitationAudio").addEventListener("play", () => { $("playSelectedAyah").text
 $("recitationAudio").addEventListener("pause", () => {
   if (!$("recitationAudio").ended && state.audioAyah) $("playSelectedAyah").textContent = "متابعة الآية";
 });
+
+/* Reader display controls: independent Quran text zoom and distraction-free reading. */
+const READER_ZOOM_KEY = "tajweed-reader-zoom-v1";
+const READER_ZOOM_LEVELS = [1,1.1,1.25,1.5,1.75,2,2.5];
+let readerZoomIndex = 0;
+function applyReaderZoom(index, persist = true) {
+  readerZoomIndex = Math.max(0, Math.min(READER_ZOOM_LEVELS.length - 1, Number(index) || 0));
+  const scale = READER_ZOOM_LEVELS[readerZoomIndex];
+  const mushaf = document.querySelector(".mushaf-panel");
+  if (mushaf) mushaf.style.setProperty("--reader-zoom", String(scale));
+  const output = $("readerZoomValue");
+  if (output) output.textContent = Math.round(scale * 100) + "%";
+  const minus = $("readerZoomOut"), plus = $("readerZoomIn");
+  if (minus) minus.disabled = readerZoomIndex === 0;
+  if (plus) plus.disabled = readerZoomIndex === READER_ZOOM_LEVELS.length - 1;
+  if (persist) {
+    try { localStorage.setItem(READER_ZOOM_KEY, String(readerZoomIndex)); } catch {}
+  }
+}
+try {
+  const savedZoom = Number(localStorage.getItem(READER_ZOOM_KEY));
+  applyReaderZoom(Number.isInteger(savedZoom) ? savedZoom : 0, false);
+} catch { applyReaderZoom(0, false); }
+$("readerZoomOut").addEventListener("click", () => applyReaderZoom(readerZoomIndex - 1));
+$("readerZoomIn").addEventListener("click", () => applyReaderZoom(readerZoomIndex + 1));
+$("readerZoomReset").addEventListener("click", () => applyReaderZoom(0));
+
+const READER_FOCUS_KEY = "tajweed-reader-focus-v1";
+function setReaderFocus(enabled, persist = true) {
+  document.body.classList.toggle("reading-focus-mode", !!enabled);
+  const button = $("readerFocusToggle");
+  if (button) {
+    button.setAttribute("aria-pressed", String(!!enabled));
+    button.textContent = enabled ? "إنهاء وضع القراءة" : "وضع القراءة";
+  }
+  if (persist) {
+    try { localStorage.setItem(READER_FOCUS_KEY, enabled ? "1" : "0"); } catch {}
+  }
+}
+let savedFocus = false;
+try { savedFocus = localStorage.getItem(READER_FOCUS_KEY) === "1"; } catch {}
+setReaderFocus(savedFocus, false);
+$("readerFocusToggle").addEventListener("click", () => {
+  setReaderFocus(!document.body.classList.contains("reading-focus-mode"));
+});
+
+const mushafPanel = document.querySelector(".mushaf-panel");
+function syncFullscreenButton() {
+  const active = document.fullscreenElement === mushafPanel || document.body.classList.contains("reader-fullscreen-fallback");
+  const button = $("readerFullscreenToggle");
+  if (!button) return;
+  button.setAttribute("aria-pressed", String(active));
+  button.textContent = active ? "إنهاء ملء الشاشة" : "ملء الشاشة";
+}
+$("readerFullscreenToggle").addEventListener("click", async () => {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else if (mushafPanel && mushafPanel.requestFullscreen) {
+      await mushafPanel.requestFullscreen();
+    } else {
+      document.body.classList.toggle("reader-fullscreen-fallback");
+    }
+  } catch (error) {
+    document.body.classList.toggle("reader-fullscreen-fallback");
+  }
+  syncFullscreenButton();
+});
+document.addEventListener("fullscreenchange", syncFullscreenButton);
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && document.body.classList.contains("reader-fullscreen-fallback")) {
+    document.body.classList.remove("reader-fullscreen-fallback");
+    syncFullscreenButton();
+  }
+});
+
 loadQuran();
