@@ -37,7 +37,7 @@ const validWird = /^[a-zA-Z0-9-]{12,100}$/.test(rawWird.token) &&
   Number.isInteger(rawWird.startPage) && rawWird.startPage >= 1 &&
   Number.isInteger(rawWird.endPage) && rawWird.endPage >= rawWird.startPage && rawWird.endPage <= 604 &&
   rawWird.endPage - rawWird.startPage <= 19 &&
-  /^\\d{4}-\\d{2}-\\d{2}$/.test(rawWird.date) &&
+  /^\d{4}-\d{2}-\d{2}$/.test(rawWird.date) &&
   !Number.isNaN(Date.parse(rawWird.date + "T00:00:00Z")) &&
   new Date(rawWird.date + "T00:00:00Z").toISOString().slice(0,10) === rawWird.date &&
   rawWird.planId && rawWird.taskId;
