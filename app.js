@@ -41,6 +41,26 @@ const HAYATI_ORIGIN = "https://8kaneki8.github.io";
 function verseOrder(surah, ayah) {
   return EXPECTED_AYAHS.slice(0, surah - 1).reduce((sum, n) => sum + n, 0) + ayah;
 }
+
+const MUSHAF_PAGE_STARTS = Array.isArray(window.TAJWEED_PAGE_STARTS) ? window.TAJWEED_PAGE_STARTS : [];
+const MUSHAF_PAGE_MAP_VALID = MUSHAF_PAGE_STARTS.length === 604 &&
+  MUSHAF_PAGE_STARTS.every((item,index,array) => item && Number.isInteger(item.surah) &&
+    item.surah >= 1 && item.surah <= 114 && Number.isInteger(item.ayah) && item.ayah >= 1 &&
+    item.ayah <= EXPECTED_AYAHS[item.surah - 1] &&
+    (index === 0 || verseOrder(item.surah,item.ayah) > verseOrder(array[index - 1].surah,array[index - 1].ayah)));
+function pageForVerse(surah, ayah) {
+  if (!MUSHAF_PAGE_MAP_VALID) return null;
+  const target = verseOrder(Number(surah),Number(ayah));
+  let low = 0, high = MUSHAF_PAGE_STARTS.length - 1, found = 0;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    const item = MUSHAF_PAGE_STARTS[mid];
+    if (verseOrder(item.surah,item.ayah) <= target) { found = mid; low = mid + 1; }
+    else high = mid - 1;
+  }
+  return found + 1;
+}
+
 function inWird(surah, ayah) {
   if (!state.wird) return true;
   const n = verseOrder(Number(surah), Number(ayah));
@@ -327,8 +347,18 @@ function renderAyahs(surah) {
   root.append(heading);
   const text = document.createElement("div");
   text.className = "ayah-text";
+  let previousPage = null;
   for (const ayah of surah.ayahs) {
     if (!inWird(surah.id,ayah.number)) continue;
+    const page = pageForVerse(surah.id,ayah.number);
+    if (page && page !== previousPage) {
+      const pageMarker = document.createElement("div");
+      pageMarker.className = "page-number-marker";
+      pageMarker.textContent = "صفحة " + page;
+      pageMarker.setAttribute("aria-label","بداية صفحة المصحف رقم " + page);
+      text.append(pageMarker);
+      previousPage = page;
+    }
     const span = document.createElement("span");
     span.className = "ayah" + (state.audioAyah === ayah.number && state.audioSurah === surah.id ? " audio-current" : "");
     span.dataset.ayah = String(ayah.number);
@@ -359,7 +389,7 @@ function selectSurah(id) {
   if (!surah.ayahs.length) {
     state.selected = surah.id;
     $("surahSelect").value = String(surah.id);
-    $("currentLocation").textContent = surah.name;
+    $("currentLocation").textContent = surah.name + (pageForVerse(surah.id, state.wird ? state.wird.startSurah === surah.id ? state.wird.startAyah : surah.ayahs.find(a=>inWird(surah.id,a.number))?.number || 1 : 1) ? " · صفحة " + pageForVerse(surah.id, state.wird ? state.wird.startSurah === surah.id ? state.wird.startAyah : surah.ayahs.find(a=>inWird(surah.id,a.number))?.number || 1 : 1) : "");
     $("prevSurah").disabled = state.wird ? surah.id <= state.wird.startSurah : surah.id === 1;
     $("nextSurah").disabled = state.wird ? surah.id >= state.wird.endSurah : surah.id === 114;
     renderSurahs();
