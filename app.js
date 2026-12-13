@@ -91,11 +91,17 @@ function updateWirdProgress(surah, ayah) {
   if (bar) bar.style.width = (done/total*100)+"%";
   if (label) label.textContent = "التقدم: "+done+" من "+total+" آية · المتبقي "+Math.max(0,total-done)+" آية";
   const finishButton = document.getElementById("wirdFinishButton");
+  const pageMapMatches = MUSHAF_PAGE_MAP_VALID &&
+    pageForVerse(state.wird.startSurah,state.wird.startAyah) === state.wird.startPage &&
+    pageForVerse(state.wird.endSurah,state.wird.endAyah) === state.wird.endPage;
   const reachedEnd = Number(surah) === state.wird.endSurah && Number(ayah) >= state.wird.endAyah;
   if (finishButton && !state.wirdCompleted && !state.wirdPending) {
-    finishButton.disabled = !reachedEnd;
-    finishButton.title = reachedEnd ? "وصلت إلى نهاية الورد؛ يمكنك إنهاؤه الآن." : "أكمل قراءة الصفحات المحددة حتى آخر آية لتفعيل الإنهاء.";
+    finishButton.disabled = !reachedEnd || !pageMapMatches;
+    finishButton.title = !pageMapMatches ? "تعذر التحقق من حدود صفحات المصحف؛ لن يتم تسجيل الإكمال." :
+      reachedEnd ? "وصلت إلى نهاية الورد؛ يمكنك إنهاؤه الآن." : "أكمل قراءة الصفحات المحددة حتى آخر آية لتفعيل الإنهاء.";
   }
+  const status = document.getElementById("wirdFinishStatus");
+  if (status && !pageMapMatches) status.textContent = "تعذر التحقق من مطابقة حدود الورد لصفحات المصحف؛ أعد فتح الورد من حياتي بعد تحديث التطبيق.";
 }
 function installWirdPanel() {
   if (!state.wird || document.getElementById("wirdSessionPanel")) return;
@@ -122,6 +128,13 @@ function resumeWird() {
 function finishWird() {
   if (!state.wird || state.wirdCompleted || state.wirdPending) return;
   const saved = savedWirdPosition();
+  const pageMapMatches = MUSHAF_PAGE_MAP_VALID &&
+    pageForVerse(state.wird.startSurah,state.wird.startAyah) === state.wird.startPage &&
+    pageForVerse(state.wird.endSurah,state.wird.endAyah) === state.wird.endPage;
+  if (!pageMapMatches) {
+    document.getElementById("wirdFinishStatus").textContent = "تعذر التحقق من حدود صفحات المصحف؛ لم يتم تسجيل الإكمال.";
+    return;
+  }
   const reachedEnd = saved && saved.surah === state.wird.endSurah && saved.ayah >= state.wird.endAyah;
   if (!reachedEnd) {
     document.getElementById("wirdFinishStatus").textContent = "أكمل الصفحات المحددة حتى آخر آية في الورد، وبعدها سيتاح لك زر الإنهاء.";
@@ -536,6 +549,11 @@ const RECITATION_IDS = {
   Alafasy_128kbps: 7,
   Husary_128kbps: 6
 };
+try {
+  const savedReciter = localStorage.getItem("tajweed-reciter");
+  if (Object.prototype.hasOwnProperty.call(RECITATION_IDS,savedReciter)) state.reciter = savedReciter;
+} catch {}
+$("reciterSelect").value = state.reciter;
 function audioFallbackUrls(surahId, ayahNumber) {
   const pad = value => String(value).padStart(3, "0");
   const file = pad(surahId) + pad(ayahNumber) + ".mp3";
@@ -632,7 +650,8 @@ function moveAudioAyah(direction) {
   playAyah(next);
 }
 $("reciterSelect").addEventListener("change", event => {
-  state.reciter = event.target.value;
+  state.reciter = Object.prototype.hasOwnProperty.call(RECITATION_IDS,event.target.value) ? event.target.value : "Minshawy_Murattal_128kbps";
+  try { localStorage.setItem("tajweed-reciter",state.reciter); } catch {}
   if (state.audioAyah && state.audioSurah === state.selected) playAyah(state.audioAyah);
   else updateAudioStatus("تم اختيار القارئ. اختر آية لبدء الاستماع.");
 });
