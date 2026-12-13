@@ -30,11 +30,17 @@ const rawWird = {
 const validWird = /^[a-zA-Z0-9-]{12,100}$/.test(rawWird.token) &&
   Number.isInteger(rawWird.startSurah) && rawWird.startSurah >= 1 && rawWird.startSurah <= 114 &&
   Number.isInteger(rawWird.startAyah) && rawWird.startAyah >= 1 &&
+  rawWird.startAyah <= EXPECTED_AYAHS[rawWird.startSurah - 1] &&
   Number.isInteger(rawWird.endSurah) && rawWird.endSurah >= rawWird.startSurah && rawWird.endSurah <= 114 &&
   Number.isInteger(rawWird.endAyah) && rawWird.endAyah >= 1 && rawWird.endAyah <= EXPECTED_AYAHS[rawWird.endSurah - 1] &&
+  (rawWird.startSurah < rawWird.endSurah || rawWird.startAyah <= rawWird.endAyah) &&
   Number.isInteger(rawWird.startPage) && rawWird.startPage >= 1 &&
   Number.isInteger(rawWird.endPage) && rawWird.endPage >= rawWird.startPage && rawWird.endPage <= 604 &&
-  rawWird.endPage - rawWird.startPage <= 19 && rawWird.date && rawWird.planId && rawWird.taskId;
+  rawWird.endPage - rawWird.startPage <= 19 &&
+  /^\\d{4}-\\d{2}-\\d{2}$/.test(rawWird.date) &&
+  !Number.isNaN(Date.parse(rawWird.date + "T00:00:00Z")) &&
+  new Date(rawWird.date + "T00:00:00Z").toISOString().slice(0,10) === rawWird.date &&
+  rawWird.planId && rawWird.taskId;
 const state = { surahs: [], selected: null, query: "", script: "uthmani", tajweedEnabled: false, tajweedBySurah: new Map(), tajweedLoading: new Set(), reciter: "Minshawy_Murattal_128kbps", audioAyah: null, audioSurah: null, audioSources: [], audioSourceIndex: 0, wird: validWird ? rawWird : null, wirdCompleted: false, wirdPending: false };
 const $ = id => document.getElementById(id);
 const HAYATI_ORIGIN = "https://8kaneki8.github.io";
@@ -647,7 +653,8 @@ $("recitationAudio").addEventListener("playing", () => {
 });
 function moveAudioAyah(direction) {
   const surah = state.surahs.find(item => item.id === state.selected); if (!surah) return;
-  const current = state.audioSurah === surah.id && state.audioAyah ? state.audioAyah : 1;
+  const firstAvailableAyah = surah.ayahs.find(item => inWird(surah.id,item.number))?.number || 1;
+  const current = state.audioSurah === surah.id && state.audioAyah ? state.audioAyah : firstAvailableAyah;
   const next = current + direction; if (next < 1 || next > surah.verses || !inWird(surah.id,next)) return;
   playAyah(next);
 }
@@ -657,7 +664,11 @@ $("reciterSelect").addEventListener("change", event => {
   if (state.audioAyah && state.audioSurah === state.selected) playAyah(state.audioAyah);
   else updateAudioStatus("تم اختيار القارئ. اختر آية لبدء الاستماع.");
 });
-$("playSelectedAyah").addEventListener("click", () => playAyah(state.audioAyah || 1));
+$("playSelectedAyah").addEventListener("click", () => {
+  const surah = state.surahs.find(item => item.id === state.selected);
+  const firstAvailableAyah = surah?.ayahs.find(item => inWird(surah.id,item.number))?.number || 1;
+  playAyah(state.audioAyah || firstAvailableAyah);
+});
 $("prevAyahAudio").addEventListener("click", () => moveAudioAyah(-1));
 $("nextAyahAudio").addEventListener("click", () => moveAudioAyah(1));
 $("recitationAudio").addEventListener("ended", () => {
