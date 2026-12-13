@@ -487,3 +487,6 @@ body.wird-mode .reader-display-controls{position:relative;z-index:2}
  .mushaf-panel .ayah-text{font-size:calc(25px * var(--reader-zoom,1));line-height:2.25}
 }
 @media(prefers-reduced-motion:reduce){.mushaf-panel .ayah-text{transition:none}}
+
+.page-number-marker{display:flex;align-items:center;justify-content:center;gap:12px;max-width:280px;margin:24px auto 16px;padding:6px 14px;border-block:1px solid color-mix(in srgb,var(--accent) 35%,#d8c9a7);color:var(--accent-strong);font-family:"IBM Plex Sans Arabic",sans-serif;font-size:12px;font-weight:700;line-height:1.5;break-inside:avoid}
+.page-number-marker:before,.page-number-marker:after{content:"";height:1px;flex:1;background:color-mix(in srgb,var(--accent) 24%,#d8c9a7)}
