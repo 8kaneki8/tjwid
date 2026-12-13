@@ -20,8 +20,8 @@ const rawWird = {
   planId: paramsAtLoad.get("planId") || "",
   taskId: paramsAtLoad.get("taskId") || "",
   date: paramsAtLoad.get("date") || "",
-  startSurah: Number(paramsAtLoad.get("surah") || paramsAtLoad.get("startSurah")),
-  startAyah: Number(paramsAtLoad.get("ayah") || paramsAtLoad.get("startAyah")),
+  startSurah: Number(paramsAtLoad.get("startSurah") || paramsAtLoad.get("surah")),
+  startAyah: Number(paramsAtLoad.get("startAyah") || paramsAtLoad.get("ayah")),
   endSurah: Number(paramsAtLoad.get("endSurah") || paramsAtLoad.get("end_surah")),
   endAyah: Number(paramsAtLoad.get("endAyah") || paramsAtLoad.get("end_ayah")),
   startPage: Number(paramsAtLoad.get("startPage")),
@@ -375,10 +375,10 @@ async function loadQuran(preferredSurah = null) {
     renderSurahs();
     $("readerStatus").textContent = "تم التحقق من 114 سورة و6236 آية";
     const params = new URLSearchParams(window.location.search);
-    const linkedSurah = Number(params.get("surah") || params.get("startSurah"));
-    const linkedAyah = Number(params.get("ayah") || params.get("startAyah"));
+    const linkedSurah = Number(params.get("startSurah") || params.get("surah"));
+    const linkedAyah = Number(params.get("startAyah") || params.get("ayah"));
     installWirdPanel();
-    const resume = state.wird ? savedWirdPosition() : null;
+    const resume = state.wird && params.get("openAtStart") !== "1" ? savedWirdPosition() : null;
     const hasLinkedLocation = !preferredSurah && Number.isInteger(linkedSurah) && linkedSurah >= 1 && linkedSurah <= 114 && Number.isInteger(linkedAyah) && linkedAyah >= 1 && linkedAyah <= EXPECTED_AYAHS[linkedSurah - 1];
     let saved = preferredSurah || (resume ? resume.surah : hasLinkedLocation ? linkedSurah : 1);
     if (!preferredSurah && !hasLinkedLocation) {
@@ -466,15 +466,21 @@ $("bookmarkState").addEventListener("click", () => {
     $("bookmarkState").textContent = "♥ تم حفظ موضع القراءة";
   } catch { $("bookmarkState").textContent = "تعذر حفظ الموضع"; }
 });
+function scrollReaderToTop() {
+  const heading = document.querySelector("#readingContent .surah-heading") ||
+    document.querySelector(".mushaf-top");
+  if (!heading) return;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const top = heading.getBoundingClientRect().top + window.scrollY - 88;
+    window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  }));
+}
 function navigateSurah(direction) {
-  const targetId = state.selected + direction;
-  if (targetId < 1 || targetId > 114) return;
+  const targetId = Number(state.selected) + direction;
+  if (!Number.isInteger(targetId) || targetId < 1 || targetId > 114) return;
   if (state.wird && (targetId < state.wird.startSurah || targetId > state.wird.endSurah)) return;
   selectSurah(targetId);
-  requestAnimationFrame(() => {
-    const heading = document.querySelector("#readingContent .surah-heading");
-    if (heading) heading.scrollIntoView({ behavior: "smooth", block: "start" });
-  });
+  if (state.selected === targetId) scrollReaderToTop();
 }
 $("prevSurah").addEventListener("click", () => navigateSurah(-1));
 $("nextSurah").addEventListener("click", () => navigateSurah(1));
