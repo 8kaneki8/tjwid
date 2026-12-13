@@ -45,6 +45,8 @@ for (let i = 0; i < pages.length; i++) {
     "Page starts are not strictly increasing at page " + (i + 1) + ".");
 }
 
+check(app.includes(String.raw`/^\d{4}-\d{2}-\d{2}$/`),
+  "Linked wird date must use a valid ISO calendar date.");
 check(app.includes("rawWird.startAyah <= EXPECTED_AYAHS[rawWird.startSurah - 1]"),
   "Linked wird start ayah is not bounded by the selected surah.");
 check(app.includes("(rawWird.startSurah < rawWird.endSurah || rawWird.startAyah <= rawWird.endAyah)"),
