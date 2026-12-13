@@ -20,10 +20,10 @@ const rawWird = {
   planId: paramsAtLoad.get("planId") || "",
   taskId: paramsAtLoad.get("taskId") || "",
   date: paramsAtLoad.get("date") || "",
-  startSurah: Number(paramsAtLoad.get("surah")),
-  startAyah: Number(paramsAtLoad.get("ayah")),
-  endSurah: Number(paramsAtLoad.get("endSurah")),
-  endAyah: Number(paramsAtLoad.get("endAyah")),
+  startSurah: Number(paramsAtLoad.get("surah") || paramsAtLoad.get("startSurah")),
+  startAyah: Number(paramsAtLoad.get("ayah") || paramsAtLoad.get("startAyah")),
+  endSurah: Number(paramsAtLoad.get("endSurah") || paramsAtLoad.get("end_surah")),
+  endAyah: Number(paramsAtLoad.get("endAyah") || paramsAtLoad.get("end_ayah")),
   startPage: Number(paramsAtLoad.get("startPage")),
   endPage: Number(paramsAtLoad.get("endPage"))
 };
@@ -31,7 +31,7 @@ const validWird = /^[a-zA-Z0-9-]{12,100}$/.test(rawWird.token) &&
   Number.isInteger(rawWird.startSurah) && rawWird.startSurah >= 1 && rawWird.startSurah <= 114 &&
   Number.isInteger(rawWird.startAyah) && rawWird.startAyah >= 1 &&
   Number.isInteger(rawWird.endSurah) && rawWird.endSurah >= rawWird.startSurah && rawWird.endSurah <= 114 &&
-  Number.isInteger(rawWird.endAyah) && rawWird.endAyah >= 1 &&
+  Number.isInteger(rawWird.endAyah) && rawWird.endAyah >= 1 && rawWird.endAyah <= EXPECTED_AYAHS[rawWird.endSurah - 1] &&
   Number.isInteger(rawWird.startPage) && rawWird.startPage >= 1 &&
   Number.isInteger(rawWird.endPage) && rawWird.endPage >= rawWird.startPage && rawWird.endPage <= 604 &&
   rawWird.endPage - rawWird.startPage <= 19 && rawWird.date && rawWird.planId && rawWird.taskId;
@@ -375,11 +375,11 @@ async function loadQuran(preferredSurah = null) {
     renderSurahs();
     $("readerStatus").textContent = "تم التحقق من 114 سورة و6236 آية";
     const params = new URLSearchParams(window.location.search);
-    const linkedSurah = Number(params.get("surah"));
-    const linkedAyah = Number(params.get("ayah"));
+    const linkedSurah = Number(params.get("surah") || params.get("startSurah"));
+    const linkedAyah = Number(params.get("ayah") || params.get("startAyah"));
     installWirdPanel();
     const resume = state.wird ? savedWirdPosition() : null;
-    const hasLinkedLocation = !preferredSurah && Number.isInteger(linkedSurah) && linkedSurah >= 1 && linkedSurah <= 114;
+    const hasLinkedLocation = !preferredSurah && Number.isInteger(linkedSurah) && linkedSurah >= 1 && linkedSurah <= 114 && Number.isInteger(linkedAyah) && linkedAyah >= 1 && linkedAyah <= EXPECTED_AYAHS[linkedSurah - 1];
     let saved = preferredSurah || (resume ? resume.surah : hasLinkedLocation ? linkedSurah : 1);
     if (!preferredSurah && !hasLinkedLocation) {
       try { const stored = Number(localStorage.getItem("tajweed-bookmark")); if (Number.isInteger(stored) && stored >= 1 && stored <= 114) saved = stored; } catch {}
