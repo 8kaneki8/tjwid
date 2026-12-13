@@ -38,7 +38,6 @@ const validWird = /^[a-zA-Z0-9-]{12,100}$/.test(rawWird.token) &&
   (rawWird.startSurah < rawWird.endSurah || rawWird.startAyah <= rawWird.endAyah) &&
   Number.isInteger(rawWird.startPage) && rawWird.startPage >= 1 &&
   Number.isInteger(rawWird.endPage) && rawWird.endPage >= rawWird.startPage && rawWird.endPage <= 604 &&
-  rawWird.endPage - rawWird.startPage <= 19 &&
   /^\d{4}-\d{2}-\d{2}$/.test(rawWird.date) &&
   !Number.isNaN(Date.parse(rawWird.date + "T00:00:00Z")) &&
   new Date(rawWird.date + "T00:00:00Z").toISOString().slice(0,10) === rawWird.date &&
@@ -129,13 +128,23 @@ function updateWirdProgress(surah, ayah) {
 }
 function installWirdPanel() {
   if (!state.wird || document.getElementById("wirdSessionPanel")) return;
-  const heading = document.querySelector(".reader-section .section-heading");
-  if (!heading) return;
+  const readerSection = document.querySelector(".reader-section");
+  const heading = readerSection?.querySelector(".section-heading");
+  const insertionPoint = heading || readerSection?.querySelector(".reader-tools") || readerSection;
+  if (!insertionPoint) {
+    const retry = () => {
+      const target = document.querySelector(".reader-section .section-heading") ||
+        document.querySelector(".reader-section .reader-tools") || document.querySelector(".reader-section");
+      if (target) installWirdPanel();
+    };
+    requestAnimationFrame(retry);
+    return;
+  }
   const panel = document.createElement("section");
   panel.id = "wirdSessionPanel";
   panel.className = "wird-session-panel";
   panel.innerHTML = '<div class="wird-session-top"><div><strong>وردك من حياتي</strong><p id="wirdRangeLabel"></p></div><span class="wird-session-mark">۞</span></div><div class="wird-progress-track"><span id="wirdProgressBar"></span></div><p id="wirdProgressLabel" aria-live="polite"></p><div class="wird-session-actions"><button type="button" id="wirdResumeButton">متابعة القراءة</button><button type="button" id="wirdFinishButton" disabled title="أكمل قراءة الصفحات المحددة حتى آخر آية لتفعيل الإنهاء.">إنهاء الورد</button><a href="https://8kaneki8.github.io/tnzim-alwkt/" id="wirdExitLink">الخروج دون إنهاء</a></div><p id="wirdFinishStatus" role="status" aria-live="polite"></p>';
-  heading.insertAdjacentElement("afterend",panel);
+  insertionPoint.insertAdjacentElement(heading ? "afterend" : "beforebegin",panel);
   document.body.classList.add("wird-mode");
   document.getElementById("wirdRangeLabel").textContent = "الصفحات "+state.wird.startPage+" – "+state.wird.endPage+" · من "+SURAH_NAMES[state.wird.startSurah-1]+" آية "+state.wird.startAyah+" إلى "+SURAH_NAMES[state.wird.endSurah-1]+" آية "+state.wird.endAyah;
   document.getElementById("wirdResumeButton").addEventListener("click",resumeWird);
@@ -462,6 +471,14 @@ async function loadQuran(preferredSurah = null) {
     const linkedSurah = Number(params.get("startSurah") || params.get("surah"));
     const linkedAyah = Number(params.get("startAyah") || params.get("ayah"));
     installWirdPanel();
+    if (params.has("token") && !state.wird) {
+      const notice = document.createElement("section");
+      notice.className = "wird-session-panel";
+      notice.setAttribute("role","alert");
+      notice.innerHTML = "<strong>تعذر تفعيل جلسة الورد</strong><p>بيانات الرابط غير مكتملة أو غير صحيحة؛ لذلك لم نعرض زر إنهاء قد يسجل إنجازًا غير موثوق. ارجع إلى حياتي وافتح الورد من جديد.</p><a href='https://8kaneki8.github.io/tnzim-alwkt/'>العودة إلى حياتي</a>";
+      const target = document.querySelector(".reader-section .section-heading") || document.querySelector(".reader-section");
+      target?.insertAdjacentElement("afterend",notice);
+    }
     const resume = state.wird && params.get("openAtStart") !== "1" ? savedWirdPosition() : null;
     const hasLinkedLocation = !preferredSurah && Number.isInteger(linkedSurah) && linkedSurah >= 1 && linkedSurah <= 114 && Number.isInteger(linkedAyah) && linkedAyah >= 1 && linkedAyah <= EXPECTED_AYAHS[linkedSurah - 1];
     let saved = preferredSurah || (resume ? resume.surah : hasLinkedLocation ? linkedSurah : 1);
