@@ -466,8 +466,18 @@ $("bookmarkState").addEventListener("click", () => {
     $("bookmarkState").textContent = "♥ تم حفظ موضع القراءة";
   } catch { $("bookmarkState").textContent = "تعذر حفظ الموضع"; }
 });
-$("prevSurah").addEventListener("click", () => state.selected > 1 && selectSurah(state.selected - 1));
-$("nextSurah").addEventListener("click", () => state.selected < 114 && selectSurah(state.selected + 1));
+function navigateSurah(direction) {
+  const targetId = state.selected + direction;
+  if (targetId < 1 || targetId > 114) return;
+  if (state.wird && (targetId < state.wird.startSurah || targetId > state.wird.endSurah)) return;
+  selectSurah(targetId);
+  requestAnimationFrame(() => {
+    const heading = document.querySelector("#readingContent .surah-heading");
+    if (heading) heading.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
+$("prevSurah").addEventListener("click", () => navigateSurah(-1));
+$("nextSurah").addEventListener("click", () => navigateSurah(1));
 const RECITATION_IDS = {
   Minshawy_Murattal_128kbps: 9,
   Abdul_Basit_Murattal_192kbps: 1,
