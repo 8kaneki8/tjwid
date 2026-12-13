@@ -454,3 +454,36 @@ body.dark .wird-session-panel{background:var(--surface);border-color:var(--line)
 body.dark .wird-session-top strong,body.dark #wirdFinishStatus{color:var(--green2)}
 body.dark .wird-progress-track{background:var(--soft)}
 @media(max-width:760px){.wird-session-panel{padding:15px}.wird-session-actions{gap:6px}.wird-session-actions button{flex:1;padding:10px 8px}.wird-session-actions a{width:100%;text-align:center}}
+
+
+/* Accessible independent zoom and focus/fullscreen reader modes. */
+.reader-display-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0 16px;padding:10px 12px;border:1px solid var(--accent-border);border-radius:12px;background:var(--surface)}
+.zoom-controls,.reader-view-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.zoom-controls button,.reader-view-controls button{min-height:38px;min-width:40px;padding:7px 11px;border:1px solid var(--accent-border);border-radius:9px;background:var(--accent-soft);color:var(--accent-strong);font:inherit;font-size:13px;cursor:pointer}
+.zoom-controls button:disabled{opacity:.4;cursor:not-allowed}
+.zoom-controls output{min-width:52px;text-align:center;font-weight:700;font-size:12px;color:var(--ink);font-variant-numeric:tabular-nums}
+.zoom-controls .zoom-reset{font-size:11px}
+.mushaf-panel .ayah-text{font-size:calc(clamp(26px,2.75vw,36px) * var(--reader-zoom,1));overflow-wrap:anywhere;transition:font-size .16s ease}
+.mushaf-panel .ayah-text .ayah{scroll-margin-block:110px}
+.mushaf-panel:fullscreen{width:100vw;height:100vh;min-height:100vh;max-height:100vh;overflow:auto;border-radius:0;padding:clamp(22px,4vw,60px);background:var(--paper);display:flex;flex-direction:column}
+.mushaf-panel:fullscreen .reading-content{flex:1;min-height:0}
+.mushaf-panel:fullscreen .ayah-text{max-width:1100px;margin-inline:auto}
+body.reader-fullscreen-fallback{overflow:hidden}
+body.reader-fullscreen-fallback .mushaf-panel{position:fixed;z-index:1000;inset:0;width:100vw;height:100dvh;min-height:100dvh;max-height:100dvh;overflow:auto;border-radius:0;margin:0;padding:clamp(18px,4vw,52px);display:flex;flex-direction:column}
+body.reader-fullscreen-fallback .mushaf-panel .reading-content{flex:1;min-height:0}
+body.reading-focus-mode .side-nav,body.reading-focus-mode .hero,body.reading-focus-mode .about-section,body.reading-focus-mode footer,body.reading-focus-mode .reader-tools,body.reading-focus-mode .surah-panel{display:none!important}
+body.reading-focus-mode{padding-right:0}
+body.reading-focus-mode .topbar{position:sticky;top:0}
+body.reading-focus-mode .reader-section{max-width:1250px;margin-inline:auto;padding-inline:clamp(12px,3vw,42px)}
+body.reading-focus-mode .reader-layout{grid-template-columns:minmax(0,1fr)}
+body.reading-focus-mode .mushaf-panel{min-height:calc(100vh - 220px)}
+body.wird-mode .reader-display-controls{position:relative;z-index:2}
+@media(max-width:680px){
+ .reader-display-controls{align-items:stretch}
+ .zoom-controls,.reader-view-controls{width:100%;justify-content:center}
+ .zoom-controls button,.reader-view-controls button{flex:1}
+ .zoom-controls output{flex:0 0 52px}
+ .mushaf-panel:fullscreen,body.reader-fullscreen-fallback .mushaf-panel{padding:18px 12px}
+ .mushaf-panel .ayah-text{font-size:calc(25px * var(--reader-zoom,1));line-height:2.25}
+}
+@media(prefers-reduced-motion:reduce){.mushaf-panel .ayah-text{transition:none}}
