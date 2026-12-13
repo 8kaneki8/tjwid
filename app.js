@@ -399,7 +399,9 @@ function selectSurah(id) {
   if (state.selected !== surah.id) stopRecitation();
   state.selected = surah.id;
   $("surahSelect").value = String(surah.id);
-  $("currentLocation").textContent = surah.name;
+  const firstVisibleAyah = state.wird ? surah.ayahs.find(item => inWird(surah.id,item.number))?.number : 1;
+  const currentPage = firstVisibleAyah ? pageForVerse(surah.id,firstVisibleAyah) : null;
+  $("currentLocation").textContent = surah.name + (currentPage ? " · صفحة " + currentPage : "");
   $("readerStatus").textContent = state.script === "simple"
     ? "الرسم المبسط · " + surah.verses + " آية (فحص بنيوي)"
     : "تم التحقق من " + surah.verses + " آية";
