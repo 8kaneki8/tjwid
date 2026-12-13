@@ -45,6 +45,15 @@ for (let i = 0; i < pages.length; i++) {
     "Page starts are not strictly increasing at page " + (i + 1) + ".");
 }
 
+check(app.includes("rawWird.startAyah <= EXPECTED_AYAHS[rawWird.startSurah - 1]"),
+  "Linked wird start ayah is not bounded by the selected surah.");
+check(app.includes("(rawWird.startSurah < rawWird.endSurah || rawWird.startAyah <= rawWird.endAyah)"),
+  "Linked wird range can end before it starts within the same surah.");
+check(app.includes("const firstAvailableAyah = surah?.ayahs.find(item => inWird(surah.id,item.number))?.number || 1;"),
+  "Play-selected-ayah does not default to the first allowed ayah in a linked wird.");
+check(app.includes("const firstAvailableAyah = surah.ayahs.find(item => inWird(surah.id,item.number))?.number || 1;"),
+  "Previous/next audio controls do not respect the first allowed ayah in a linked wird.");
+
 check(app.includes("function pageForVerse"), "Reader page lookup function is missing.");
 check(app.includes("page-number-marker"), "Page boundary markers are missing.");
 check(app.includes("pageForVerse(state.wird.endSurah,state.wird.endAyah) === state.wird.endPage"),
