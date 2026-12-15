@@ -263,8 +263,8 @@ function renderAyahs() {
     ? "صفحة " + state.pageNumber + " من 604 · " + state.pageVerses.length + " آية"
     : "لا توجد آيات لهذه الصفحة";
   $("readingContent").style.setProperty("--quran-font-size", state.fontSize + "px");
-  $("prevSurah").disabled = state.pageNumber <= 1;
-  $("nextSurah").disabled = state.pageNumber >= 604;
+  $("prevSurah").disabled = WIRD_SESSION ? state.pageNumber <= WIRD_SESSION.startPage : state.pageNumber <= 1;
+  $("nextSurah").disabled = WIRD_SESSION ? state.pageNumber >= WIRD_SESSION.endPage : state.pageNumber >= 604;
   $("pageJump").value = String(state.pageNumber);
 }
 async function loadMushafPage(page) {
@@ -326,8 +326,8 @@ async function loadMushafPage(page) {
   } catch (error) {
     if (requestId === state.pageRequestId) {
       $("readerStatus").textContent = error.message || "تعذر تحميل الصفحة.";
-      $("prevSurah").disabled = target <= 1;
-      $("nextSurah").disabled = target >= 604;
+      $("prevSurah").disabled = WIRD_SESSION ? target <= WIRD_SESSION.startPage : target <= 1;
+      $("nextSurah").disabled = WIRD_SESSION ? target >= WIRD_SESSION.endPage : target >= 604;
     }
   }
 }
