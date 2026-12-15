@@ -6,6 +6,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
+  # Keep CI read-only; validation never deploys or mutates project data.
   contents: read
 jobs:
   validate:
