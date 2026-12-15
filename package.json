@@ -6,6 +6,7 @@
   "scripts": {
     "validate:quran": "node scripts/validate-quran.mjs",
     "validate:reader": "node scripts/validate-reader.mjs",
-    "validate": "npm run validate:quran && npm run validate:reader && node --check app.js"
+    "validate:memorization": "node scripts/validate-memorization.mjs",
+    "validate": "npm run validate:quran && npm run validate:reader && npm run validate:memorization && node --check app.js && node --check memorization.js"
   }
 }
