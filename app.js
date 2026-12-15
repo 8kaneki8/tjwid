@@ -14,6 +14,13 @@ const SURAH_NAMES = [
 ];
 const EXPECTED_AYAHS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
 const state = { surahs: [], selected: null, query: "", script: "uthmani", tajweedEnabled: false, tajweedBySurah: new Map(), tajweedLoading: new Set(), reciter: "Minshawy_Murattal_128kbps", practiceAyah: 1, practiceSurah: null, practiceWords: [], practiceRecorder: null, practiceIndex: 0, fontSize: 33, audioAyah: null, audioSurah: null, pageNumber: 1, pageAyahKeys: [], pageVerses: [], pageRequestId: 0, surahRequestId: 0, repeatTarget: 1, repeatRemaining: 1 };
+const WIRD_SESSION = window.TAJWEED_WIRD_SESSION || null;
+function isWirdVerse(surah, ayah) {
+  if (!WIRD_SESSION || WIRD_SESSION.invalid) return true;
+  const before = (s,a) => EXPECTED_AYAHS.slice(0,s-1).reduce((sum,n)=>sum+n,0)+a;
+  const value = before(Number(surah),Number(ayah));
+  return value >= before(WIRD_SESSION.startSurah,WIRD_SESSION.startAyah) && value <= before(WIRD_SESSION.endSurah,WIRD_SESSION.endAyah);
+}
 const $ = id => document.getElementById(id);
 
 function showUnavailable(message) {
@@ -261,7 +268,13 @@ function renderAyahs() {
   $("pageJump").value = String(state.pageNumber);
 }
 async function loadMushafPage(page) {
-  const target = Math.max(1, Math.min(604, Number(page) || 1));
+  const requested = Math.round(Number(page) || 1);
+  if (WIRD_SESSION?.invalid) return;
+  if (WIRD_SESSION && (requested < WIRD_SESSION.startPage || requested > WIRD_SESSION.endPage)) {
+    $("readerStatus").textContent = "هذا الورد محدد بالصفحات " + WIRD_SESSION.startPage + " إلى " + WIRD_SESSION.endPage + " فقط.";
+    return;
+  }
+  const target = Math.max(1, Math.min(604, requested));
   const requestId = ++state.pageRequestId;
   $("readerStatus").textContent = "جارٍ تحميل الصفحة " + target + "…";
   $("prevSurah").disabled = true;
@@ -318,6 +331,7 @@ async function loadMushafPage(page) {
     }
   }
 }
+window.TAJWEED_LOAD_PAGE = loadMushafPage;
 async function selectSurah(id) {
   const surah = state.surahs.find(item => item.id === Number(id));
   if (!surah) return;
@@ -379,6 +393,16 @@ async function loadQuran() {
   }));
   renderSurahs();
   $("readerStatus").textContent = "جاهز لتحميل المصحف من مصدره النصي.";
+  if (WIRD_SESSION?.invalid) {
+    $("readerStatus").textContent = "رابط الورد غير صالح. ارجع إلى حياتي وافتح الورد من جديد.";
+    return;
+  }
+  if (WIRD_SESSION) {
+    await loadMushafPage(WIRD_SESSION.startPage);
+    renderBookmarks();
+    updateReadingProgress();
+    return;
+  }
   let position = null;
   try { position = JSON.parse(localStorage.getItem("tajweed-last-position") || "null"); } catch {}
   let legacyBookmark = null;
@@ -428,7 +452,7 @@ $("fullscreenReader").addEventListener("click", async () => {
     else await document.exitFullscreen();
   } catch { $("readerStatus").textContent = "وضع ملء الشاشة غير متاح في هذا المتصفح."; }
 });
-$("playSurahAudio").addEventListener("click", () => playAyah(1));
+$("playSurahAudio").addEventListener("click", () => playAyah(WIRD_SESSION && state.selected === WIRD_SESSION.startSurah ? WIRD_SESSION.startAyah : 1));
 document.addEventListener("keydown", event => {
   if (event.altKey || event.ctrlKey || event.metaKey) return;
   if (["INPUT", "SELECT", "TEXTAREA", "BUTTON"].includes(document.activeElement?.tagName)) return;
@@ -848,6 +872,10 @@ async function playAyah(number, options = {}) {
   const ayahNumber = Number(number);
   const ayah = surah.ayahs.find(item => item.number === ayahNumber);
   if (!ayah) return;
+  if (WIRD_SESSION && (!isWirdVerse(surah.id, ayahNumber) || ayah.pageNumber < WIRD_SESSION.startPage || ayah.pageNumber > WIRD_SESSION.endPage)) {
+    updateAudioStatus("الاستماع متاح داخل صفحات وردك المحددة فقط.");
+    return;
+  }
   if (Number.isInteger(ayah.pageNumber) && ayah.pageNumber !== state.pageNumber) await loadMushafPage(ayah.pageNumber);
   if (state.selected !== surah.id) {
     state.selected = surah.id;
@@ -871,8 +899,8 @@ async function playAyah(number, options = {}) {
 }
 function moveAudioAyah(direction) {
   const surah = state.surahs.find(item => item.id === state.selected); if (!surah) return;
-  const current = state.audioSurah === surah.id && state.audioAyah ? state.audioAyah : 1;
-  const next = current + direction; if (next < 1 || next > surah.verses) return;
+  const current = state.audioSurah === surah.id && state.audioAyah ? state.audioAyah : (WIRD_SESSION && surah.id === WIRD_SESSION.startSurah ? WIRD_SESSION.startAyah : 1);
+  const next = current + direction; if (next < 1 || next > surah.verses || !isWirdVerse(surah.id,next)) return;
   playAyah(next);
 }
 const recitationToggle = $("toggleRecitationPanel");
@@ -904,10 +932,10 @@ $("recitationAudio").addEventListener("ended", () => {
   if (state.repeatTarget === 0 || state.repeatRemaining > 1) {
     if (state.repeatTarget > 0) state.repeatRemaining--;
     playAyah(state.audioAyah, { preserveRepeat: true });
-  } else if (state.audioAyah < surah.verses) {
+  } else if (state.audioAyah < surah.verses && isWirdVerse(surah.id,state.audioAyah + 1)) {
     state.repeatRemaining = state.repeatTarget;
     playAyah(state.audioAyah + 1);
-  } else updateAudioStatus("انتهت تلاوة سورة " + surah.name + ".");
+  } else updateAudioStatus(WIRD_SESSION ? "انتهت التلاوة ضمن حدود وردك." : "انتهت تلاوة سورة " + surah.name + ".");
 });
 $("recitationAudio").addEventListener("error", () => updateAudioStatus("تعذر تحميل هذا المقطع الصوتي. تحقق من الاتصال أو اختر قارئًا آخر."));
 $("recitationAudio").addEventListener("play", () => { $("playSelectedAyah").textContent = "إعادة تشغيل الآية"; });
