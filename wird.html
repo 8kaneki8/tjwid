@@ -18,7 +18,20 @@
   body.wird-mode .topbar{position:sticky;top:0;z-index:20}body.wird-mode .topbar-heading strong{font-size:16px}
   body.wird-mode .reader-section{padding-top:18px}body.wird-mode .reader-tools{display:none!important}
   body.wird-mode .surah-panel,body.wird-mode .mushaf-actions{display:none!important}body.wird-mode .reader-layout{grid-template-columns:minmax(0,1fr)!important}
-  body.wird-mode .page-jump,body.wird-mode #goToPage{display:none!important}body.wird-mode .reader-footer{justify-content:space-between}
+  body.wird-mode .reader-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:14px 12px;position:sticky;bottom:0;z-index:12;background:var(--surface,#fff);border-top:1px solid var(--line,#e2e8f0);box-shadow:0 -8px 24px rgba(20,40,70,.06)}
+body.wird-mode .page-jump{display:flex!important;align-items:center;gap:7px;font-size:12px}
+body.wird-mode .page-jump input{width:66px;min-height:42px;border:1px solid var(--line,#dbe3ed);border-radius:10px;padding:6px;text-align:center;font:inherit;background:var(--surface,#fff);color:var(--ink,#243449)}
+body.wird-mode #goToPage{display:inline-flex!important;min-height:42px;align-items:center;justify-content:center;padding:9px 16px;border-radius:10px}
+body.wird-mode .reader-footer .secondary-button{min-height:42px;padding:9px 14px;border-radius:10px}
+body.wird-mode .mushaf-panel{border-radius:16px;overflow:hidden}
+body.wird-mode .reading-content{padding:clamp(16px,3vw,34px);line-height:2.1}
+body.wird-mode .reader-quick-tools{display:flex;gap:7px}
+body.wird-mode .reader-quick-tools button{min-width:42px;min-height:42px;border-radius:10px}
+body.wird-mode .topbar{padding-inline:clamp(12px,3vw,28px)}
+body.wird-mode #dailyWirdSession{position:relative}
+body.wird-mode #wirdProgressTrack{height:10px}
+body.wird-mode #dailyWirdSession button,body.wird-mode #dailyWirdSession a{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:640px){body.wird-mode .reader-footer{gap:7px}body.wird-mode .reader-footer #readerStatus{order:5;width:100%;text-align:center}body.wird-mode .page-jump{order:3}body.wird-mode #goToPage{order:4}body.wird-mode .reader-footer .secondary-button{flex:1}body.wird-mode .reading-content{padding:12px}body.wird-mode .mushaf-toolbar{gap:8px;flex-wrap:wrap}}
   body.wird-mode .learning-section{display:block;margin:22px auto;max-width:1100px;padding:0 18px}body.wird-mode .recitation-panel{display:block!important}body.wird-mode .practice-panel{display:none!important}
   #dailyWirdSession{margin:18px auto 8px;max-width:1100px;padding:18px 22px;border:1px solid var(--accent-border,#c9dcef);border-radius:18px;background:var(--surface,#fff);box-shadow:0 12px 30px rgba(20,60,100,.07)}
   #dailyWirdSession .wird-head{display:flex;align-items:center;justify-content:space-between;gap:12px}#dailyWirdSession h2{margin:0;font-size:20px;color:var(--accent-strong,#174b8a)}#dailyWirdSession p{margin:8px 0;color:var(--muted,#71819a);font-size:13px}
@@ -61,7 +74,7 @@
       <header class="topbar">
         <div class="topbar-heading">
           <span class="topbar-kicker">مساحة القراءة</span>
-          <strong>جلسة الورد القرآني</strong>
+          <strong id="wirdTopTitle">جلسة الورد القرآني</strong>
         </div>
         <div class="topbar-actions">
           <label class="color-theme-control">
@@ -163,11 +176,11 @@
                 <div class="loading-state"><div class="loading-symbol">۞</div><h3>القرآن الكريم</h3><p>يجري تجهيز بيانات المصحف من مصدر موثوق.</p><small>لن نعرض نصًا قرآنيًا قبل التحقق من مصدره وسلامته.</small></div>
               </div>
               <div class="reader-footer">
-                <button id="prevSurah" class="secondary-button" type="button" disabled><span>→</span> السابقة</button>
+                <button id="prevSurah" class="secondary-button" type="button" disabled><span>→</span> الصفحة السابقة</button>
                 <label class="page-jump">الانتقال إلى <input id="pageJump" type="number" min="1" max="604" value="1" inputmode="numeric" aria-label="رقم الصفحة"> <span>/ ٦٠٤</span></label>
                 <button id="goToPage" class="jump-button" type="button">اذهب</button>
                 <span id="readerStatus" role="status">جارٍ تجهيز المصحف</span>
-                <button id="nextSurah" class="secondary-button" type="button" disabled>التالية <span>←</span></button>
+                <button id="nextSurah" class="secondary-button" type="button" disabled>الصفحة التالية <span>←</span></button>
               </div>
             </article>
           </div>
@@ -230,9 +243,10 @@
   <script>
   (function(){
     const q=new URLSearchParams(location.search);
-    const s={token:q.get("token")||"",planId:q.get("planId")||"",taskId:q.get("taskId")||"",date:q.get("date")||"",startSurah:Number(q.get("startSurah")||q.get("surah")),startAyah:Number(q.get("startAyah")||q.get("ayah")),endSurah:Number(q.get("endSurah")||q.get("end_surah")),endAyah:Number(q.get("endAyah")||q.get("end_ayah")),startPage:Number(q.get("startPage")),endPage:Number(q.get("endPage")),resumeSurah:Number(q.get("resumeSurah"))||null,resumeAyah:Number(q.get("resumeAyah"))||null,resumePage:Number(q.get("resumePage"))||null};
+    const mode=q.get("mode")==="extra"?"extra":"daily";
+    const s={mode,token:q.get("token")||"",planId:q.get("planId")||"",taskId:q.get("taskId")||"",date:q.get("date")||"",startSurah:Number(q.get("startSurah")||q.get("surah")),startAyah:Number(q.get("startAyah")||q.get("ayah")),endSurah:Number(q.get("endSurah")||q.get("end_surah")),endAyah:Number(q.get("endAyah")||q.get("end_ayah")),startPage:Number(q.get("startPage")),endPage:Number(q.get("endPage")),resumeSurah:Number(q.get("resumeSurah"))||null,resumeAyah:Number(q.get("resumeAyah"))||null,resumePage:Number(q.get("resumePage"))||null};
     const counts=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
-    const valid=/^[a-zA-Z0-9-]{12,100}$/.test(s.token)&&!!s.planId&&!!s.taskId&&/^\d{4}-\d{2}-\d{2}$/.test(s.date)&&Number.isInteger(s.startSurah)&&s.startSurah>=1&&s.startSurah<=114&&Number.isInteger(s.startAyah)&&s.startAyah>=1&&s.startAyah<=counts[s.startSurah-1]&&Number.isInteger(s.endSurah)&&s.endSurah>=s.startSurah&&s.endSurah<=114&&Number.isInteger(s.endAyah)&&s.endAyah>=1&&s.endAyah<=counts[s.endSurah-1]&&(s.startSurah<s.endSurah||s.startAyah<=s.endAyah)&&Number.isInteger(s.startPage)&&s.startPage>=1&&s.startPage<=604&&Number.isInteger(s.endPage)&&s.endPage>=s.startPage&&s.endPage<=604;
+    const valid=/^[a-zA-Z0-9-]{12,100}$/.test(s.token)&&Number.isInteger(s.startSurah)&&s.startSurah>=1&&s.startSurah<=114&&Number.isInteger(s.startAyah)&&s.startAyah>=1&&s.startAyah<=counts[s.startSurah-1]&&Number.isInteger(s.endSurah)&&s.endSurah>=s.startSurah&&s.endSurah<=114&&Number.isInteger(s.endAyah)&&s.endAyah>=1&&s.endAyah<=counts[s.endSurah-1]&&(s.startSurah<s.endSurah||s.startAyah<=s.endAyah)&&Number.isInteger(s.startPage)&&s.startPage>=1&&s.startPage<=604&&Number.isInteger(s.endPage)&&s.endPage>=s.startPage&&s.endPage<=604&&(mode==="extra"||!!s.planId&&!!s.taskId&&/^\d{4}-\d{2}-\d{2}$/.test(s.date));
     window.TAJWEED_WIRD_SESSION=valid?s:{invalid:true};
   })();
   </script>
