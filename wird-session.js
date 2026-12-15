@@ -3,6 +3,7 @@
 const HAYATI_ORIGIN="https://8kaneki8.github.io";
 const HAYATI_URL="https://8kaneki8.github.io/tnzim-alwkt/";
 const session=window.TAJWEED_WIRD_SESSION;
+const isExtra=session&&session.mode==="extra";
 const $=id=>document.getElementById(id);
 const panel=$("dailyWirdSession");
 if(!session||session.invalid){
@@ -32,6 +33,7 @@ function updateProgress(pos){
   if($("wirdProgressLabel"))$("wirdProgressLabel").textContent="الصفحات "+done+" من "+total+" · "+(total-done)+" متبقية";
 }
 function sendProgress(pos){
+  if(isExtra)return;
   const payload={type:"TAJWEED_WIRD_PROGRESS",token:session.token,planId:session.planId,taskId:session.taskId,date:session.date,startPage:session.startPage,endPage:session.endPage,startSurah:session.startSurah,startAyah:session.startAyah,endSurah:session.endSurah,endAyah:session.endAyah,currentSurah:Number(pos.surah),currentAyah:Number(pos.ayah),currentPage:Number(pos.page),updatedAt:Date.now()};
   try{if(window.opener&&!window.opener.closed)window.opener.postMessage(payload,HAYATI_ORIGIN);}catch{}
 }
@@ -76,7 +78,7 @@ function applyAck(data){
   }
 }
 function finish(){
-  if($("wirdFinishButton")?.disabled)return;
+  if(isExtra||$("wirdFinishButton")?.disabled)return;
   if(!confirm("هل تؤكد أنك أنهيت الورد المحدد؟"))return;
   const payload={type:"TAJWEED_WIRD_COMPLETE",token:session.token,planId:session.planId,taskId:session.taskId,date:session.date,startPage:session.startPage,endPage:session.endPage,startSurah:session.startSurah,startAyah:session.startAyah,endSurah:session.endSurah,endAyah:session.endAyah};
   $("wirdFinishButton").disabled=true;
@@ -86,13 +88,14 @@ function finish(){
     else localStorage.setItem("hayati-wird-completion-request",JSON.stringify({...payload,requestId:session.token+":"+Date.now()}));
   }catch{ $("wirdFinishButton").disabled=false;$("wirdStatus").textContent="تعذر إرسال التأكيد. افتح الورد مرة أخرى من حياتي."; }
 }
-$("wirdRangeLabel").textContent="صفحات "+session.startPage+" – "+session.endPage+" · "+(session.endPage-session.startPage+1)+" صفحة";
+$("wirdRangeLabel").textContent=(isExtra?"قراءة إضافية مستقلة":"صفحات "+session.startPage+" – "+session.endPage)+" · "+(session.endPage-session.startPage+1)+" صفحة";
+if(isExtra){if($("wirdTitle"))$("wirdTitle").textContent="ورد إضافي";if($("wirdTopTitle"))$("wirdTopTitle").textContent="جلسة قراءة إضافية";if($("wirdFinishButton"))$("wirdFinishButton").hidden=true;if($("wirdResumeButton"))$("wirdResumeButton").textContent="ابدأ القراءة";if($("wirdStatus"))$("wirdStatus").textContent="هذه جلسة قراءة إضافية مستقلة؛ لا تغيّر إنجاز الورد اليومي أو خطتك في حياتي.";}
 $("wirdResumeButton").addEventListener("click",resume);
 $("wirdFinishButton").addEventListener("click",finish);
 $("wirdExitLink").href=HAYATI_URL;
 $("wirdExitLink").addEventListener("click",()=>{});
 const saved=readSaved();updateProgress(saved||{page:session.startPage});
-if(saved&&$("wirdResumeButton"))$("wirdResumeButton").textContent="استكمال من آخر موضع";
+if(saved&&$("wirdResumeButton"))$("wirdResumeButton").textContent=isExtra?"استكمال القراءة من آخر موضع":"استكمال من آخر موضع";
 window.addEventListener("scroll",()=>requestAnimationFrame(saveVisible),{passive:true});
 const root=$("readingContent");
 if(root){const observer=new MutationObserver(()=>requestAnimationFrame(saveVisible));observer.observe(root,{childList:true,subtree:true});}
