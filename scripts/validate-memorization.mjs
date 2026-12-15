@@ -14,6 +14,9 @@ check(module.includes("SpeechRecognition") && module.includes('recognition.lang 
 check(module.includes("function normalize") || module.includes("const normalize"), "Arabic Quran text normalization is missing.");
 check(module.includes("handleMistake") && module.includes("memorization-error"), "Wrong-word handling is missing.");
 check(module.includes("localStorage") && module.includes("STORAGE_KEY"), "Local progress persistence is missing.");
+check(module.includes("lastReaderIdentity") && module.includes("انتهت جلسة الاختبار السابقة"), "Changing surahs must stop the previous memorization session safely.");
+check(module.includes("Array.from(result)"), "Speech recognition alternatives must be read using a portable array-like conversion.");
+check(module.includes("durationMs") && module.includes("tajweed-memorization-sessions-v1"), "Session summaries and duration tracking are missing.");
 check(module.includes("page-number-marker") && module.includes("wordsByPage"), "Page-scoped word tracking is missing.");
 check(css.includes(".memorization-word.is-concealed") && css.includes("@keyframes memorization-nudge"), "Concealment or subtle error feedback styles are missing.");
 if (errors.length) {
