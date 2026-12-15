@@ -43,12 +43,15 @@
       return value && typeof value === "object" ? value : {};
     } catch { return {}; }
   };
+  const progressKey = page => {
+    const surahText = $("currentLocation")?.textContent || "";
+    const surah = surahText.split("·")[0].trim();
+    return surah + ":" + (page ?? state.currentPage);
+  };
   const saveProgress = () => {
     if (!Number.isInteger(state.currentPage)) return;
     const all = readProgress();
-    const surahText = $("currentLocation")?.textContent || "";
-    const surah = surahText.split("·")[0].trim();
-    all[surah + ":" + state.currentPage] = {
+    all[progressKey()] = {
       revealed: state.revealed, errors: state.errors, hints: state.hints,
       updatedAt: Date.now()
     };
@@ -125,6 +128,7 @@
     $("memHide").setAttribute("aria-pressed", String(state.hidden));
     $("memHide").textContent = state.hidden ? "إظهار الصفحة" : "إخفاء الصفحة";
     panel.classList.toggle("memorization-active", state.active);
+    root.querySelectorAll(".ayah").forEach(ayah => { ayah.style.pointerEvents = state.active ? "none" : ""; });
   }
 
   function updateProgress() {
@@ -136,7 +140,7 @@
     $("memProgressTrack").setAttribute("aria-valuenow", String(percent));
     $("memPageLabel").textContent = "صفحة " + (state.currentPage || "—");
     $("memPause").disabled = !state.active || state.paused;
-    $("memResume").disabled = !state.active || !state.paused;
+    $("memResume").disabled = !state.active || !state.paused || state.revealed >= total;
     $("memHint").disabled = !state.active || !total || state.revealed >= total;
     $("memReset").disabled = !state.currentPage;
     $("memEnd").disabled = !state.active;
@@ -172,7 +176,7 @@
       $("memMicState").textContent = "التعرف الصوتي غير مدعوم";
       return;
     }
-    if (!state.active || state.paused || state.starting || state.recognition) return;
+    if (!state.active || state.paused || state.starting || state.recognition || state.revealed >= (state.wordsByPage.get(state.currentPage) || []).length) return;
     const recognition = new SpeechRecognition();
     state.recognition = recognition;
     state.starting = true;
@@ -190,7 +194,7 @@
         const result = event.results[i];
         if (!result.isFinal) continue;
         const words = state.wordsByPage.get(state.currentPage) || [];
-        const alternatives = [...result].map(item => ({
+        const alternatives = Array.from(result).map(item => ({
           tokens: String(item.transcript || "").trim().split(/\s+/u).map(normalize).filter(Boolean),
           confidence: Number(item.confidence) || 0
         })).sort((a, b) => b.confidence - a.confidence);
@@ -304,9 +308,10 @@
     state.paused = false;
     state.errorPaused = false;
     state.hidden = true;
-    state.revealed = 0;
-    state.errors = 0;
-    state.hints = 0;
+    const saved = readProgress()[progressKey()];
+    state.revealed = Math.min(Number(saved?.revealed) || 0, (state.wordsByPage.get(state.currentPage) || []).length);
+    state.errors = Number(saved?.errors) || 0;
+    state.hints = Number(saved?.hints) || 0;
     state.sessionStartedAt = Date.now();
     applyVisibility();
     updateProgress();
@@ -369,7 +374,10 @@
     applyVisibility();
     updateProgress();
     $("memMicState").textContent = "انتهت الجلسة";
-    status("انتهى اختبار الحفظ. تم الاحتفاظ بملخص التقدم المحلي.");
+    const total = (state.wordsByPage.get(state.currentPage) || []).length;
+    const summary = { page: state.currentPage, wordsRevealed: state.revealed, totalWords: total, errors: state.errors, hints: state.hints, durationMs: Math.max(0, Date.now() - state.sessionStartedAt), completed: total > 0 && state.revealed >= total, endedAt: new Date().toISOString() };
+    try { const history = JSON.parse(localStorage.getItem("tajweed-memorization-sessions-v1") || "[]"); history.push(summary); localStorage.setItem("tajweed-memorization-sessions-v1", JSON.stringify(history.slice(-100))); } catch {}
+    status("انتهى اختبار الحفظ. حُفظ ملخص الجلسة على هذا الجهاز.");
   });
   $("memPrevPage").addEventListener("click", () => {
     const index = state.pages.indexOf(state.currentPage);
