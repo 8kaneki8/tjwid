@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#15243a">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="تجويد — مساحة هادئة لقراءة القرآن الكريم، والاستماع إلى التلاوات، ومتابعة الحفظ والتجويد.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+  body.wird-mode .sidebar,body.wird-mode .welcome-hero,body.wird-mode .progress-panel,body.wird-mode .practice-panel,body.wird-mode .about-section,body.wird-mode footer{display:none!important}
+  body.wird-mode .app-shell{display:block;min-height:100vh}body.wird-mode .app-main{width:100%;max-width:1280px;margin:auto}
+  body.wird-mode .topbar{position:sticky;top:0;z-index:20}body.wird-mode .topbar-heading strong{font-size:16px}
+  body.wird-mode .reader-section{padding-top:18px}body.wird-mode .reader-tools{display:none!important}
+  body.wird-mode .surah-panel,body.wird-mode .mushaf-actions{display:none!important}body.wird-mode .reader-layout{grid-template-columns:minmax(0,1fr)!important}
+  body.wird-mode .page-jump,body.wird-mode #goToPage{display:none!important}body.wird-mode .reader-footer{justify-content:space-between}
+  body.wird-mode .learning-section{display:block;margin:22px auto;max-width:1100px;padding:0 18px}body.wird-mode .recitation-panel{display:block!important}body.wird-mode .practice-panel{display:none!important}
+  #dailyWirdSession{margin:18px auto 8px;max-width:1100px;padding:18px 22px;border:1px solid var(--accent-border,#c9dcef);border-radius:18px;background:var(--surface,#fff);box-shadow:0 12px 30px rgba(20,60,100,.07)}
+  #dailyWirdSession .wird-head{display:flex;align-items:center;justify-content:space-between;gap:12px}#dailyWirdSession h2{margin:0;font-size:20px;color:var(--accent-strong,#174b8a)}#dailyWirdSession p{margin:8px 0;color:var(--muted,#71819a);font-size:13px}
+  #wirdProgressTrack{height:8px;border-radius:20px;background:var(--line,#e2e8f0);overflow:hidden}#wirdProgressBar{display:block;width:0;height:100%;background:var(--accent,#205fa8);transition:width .2s}
+  #wirdProgressLabel{font-size:12px;color:var(--muted,#71819a);margin:8px 0 12px}#dailyWirdSession .wird-actions{display:flex;flex-wrap:wrap;gap:9px}
+  #dailyWirdSession button,#dailyWirdSession a{border:0;border-radius:10px;padding:11px 17px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none}
+  #wirdResumeButton{background:var(--accent,#205fa8);color:white}#wirdFinishButton{background:#16845b;color:white}#wirdExitLink{background:var(--soft,#eef3f8);color:var(--ink,#243449)}
+  #dailyWirdSession button:disabled{opacity:.6;cursor:not-allowed}#wirdStatus{min-height:20px;margin-top:10px;font-size:12px;color:var(--accent-strong,#174b8a)}
+  body.dark #dailyWirdSession{background:var(--surface);border-color:var(--line)}body.dark #wirdExitLink{background:var(--soft);color:var(--ink)}
+  @media(max-width:640px){#dailyWirdSession{margin:12px 10px;padding:15px}#dailyWirdSession h2{font-size:17px}#dailyWirdSession .wird-actions>*{flex:1;text-align:center}}
+  </style>
+  <title>وردك القرآني | تجويد</title>
+</head>
+<body class="wird-mode">
+  <a class="skip-link" href="#reader">انتقل مباشرة إلى المصحف</a>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="القائمة الرئيسية">
+      <a class="brand" href="#home" aria-label="تجويد، الصفحة الرئيسية">
+        <span class="brand-symbol" aria-hidden="true"><span>۞</span></span>
+        <span class="brand-copy">تجويد<small>رفيق رحلتك مع القرآن</small></span>
+      </a>
+      <div class="sidebar-caption">مساحتك</div>
+      <nav class="top-nav" aria-label="التنقل الرئيسي">
+        <a href="#home" class="active"><span class="nav-icon" aria-hidden="true">⌂</span><span>الرئيسية</span></a>
+        <a href="#reader"><span class="nav-icon" aria-hidden="true">▤</span><span>المصحف</span></a>
+        <a href="#tajweedTools"><span class="nav-icon" aria-hidden="true">۞</span><span>أحكام التجويد</span></a>
+        <a href="#recitation"><span class="nav-icon" aria-hidden="true">♫</span><span>الاستماع</span></a>
+        <a href="#practice"><span class="nav-icon" aria-hidden="true">◉</span><span>الحفظ والتدريب</span></a>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-note">
+        <span class="sidebar-note-icon" aria-hidden="true">✦</span>
+        <p>خيرُ جليسٍ في الزمانِ كتابُ</p>
+        <small>اجعل لك وردًا، ولو قليلًا</small>
+      </div>
+      <div class="sidebar-foot"><span class="online-dot"></span> تُحفظ قراءتك على جهازك</div>
+    </aside>
+
+    <div class="app-main">
+      <header class="topbar">
+        <div class="topbar-heading">
+          <span class="topbar-kicker">مساحة القراءة</span>
+          <strong>جلسة الورد القرآني</strong>
+        </div>
+        <div class="topbar-actions">
+          <label class="color-theme-control">
+            <span class="sr-only">لون الواجهة</span>
+            <select id="colorThemeSelect" aria-label="اختيار لون الواجهة">
+              <option value="blue" selected>أزرق</option><option value="green">أخضر</option><option value="red">أحمر</option><option value="yellow">ذهبي</option>
+            </select>
+          </label>
+          <button class="icon-button" id="themeToggle" type="button" aria-label="تبديل المظهر" title="تبديل المظهر">◐</button>
+        </div>
+      </header>
+
+      <main id="mainContent">
+        <section id="dailyWirdSession" aria-labelledby="wirdTitle">
+          <div class="wird-head"><div><h2 id="wirdTitle">وردك اليوم من حياتي</h2><p id="wirdRangeLabel">جارٍ التحقق من نطاق الورد…</p></div><span aria-hidden="true" style="font-size:30px;color:var(--accent)">۞</span></div>
+          <div id="wirdProgressTrack"><span id="wirdProgressBar"></span></div><p id="wirdProgressLabel">تقدم الورد سيظهر هنا.</p>
+          <div class="wird-actions"><button id="wirdResumeButton" type="button">استكمال الورد</button><button id="wirdFinishButton" type="button">أنهيت الورد</button><a id="wirdExitLink" href="https://8kaneki8.github.io/tnzim-alwkt/">الخروج دون إنهاء</a></div>
+          <p id="wirdStatus" role="status" aria-live="polite">يمكنك القراءة والاستماع، ثم إنهاء الورد من هنا.</p>
+        </section>
+        <section class="welcome-hero" id="home" aria-labelledby="welcomeTitle">
+          <div class="hero-content">
+            <span class="hero-kicker"><i></i> وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا</span>
+            <h1 id="welcomeTitle">قليلٌ دائم، <em>خيرٌ من كثيرٍ منقطع</em></h1>
+            <p>افتح مصحفك، وابدأ من حيث وصلت. مساحة هادئة تجمع القراءة والاستماع ومتابعة رحلتك.</p>
+            <div class="hero-actions">
+              <a class="hero-primary" href="#reader"><span>ابدأ القراءة</span><b aria-hidden="true">←</b></a>
+              <a class="hero-secondary" id="continueReading" href="#reader" hidden>تابع من حيث توقفت</a>
+            </div>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="art-halo halo-one"></div><div class="art-halo halo-two"></div>
+            <div class="ornament">۞</div>
+            <div class="book-art"><span class="book-cover-mark">۞</span><span class="book-title">الْقُرْآنُ الْكَرِيم</span><span class="book-subtitle">مصحف المدينة</span></div>
+            <div class="art-caption">نُورٌ لِلْقُلُوب</div>
+          </div>
+          <div class="hero-meta"><span><b>١١٤</b> سورة</span><i></i><span><b>٦٠٤</b> صفحة</span><i></i><span><b>٣٠</b> جزءًا</span></div>
+        </section>
+
+        <section class="progress-panel" aria-labelledby="progressTitle">
+          <div class="progress-heading">
+            <div><span class="eyebrow">وِرْدُكَ اليومي</span><h2 id="progressTitle">رحلتك مع القرآن</h2></div>
+            <span class="privacy-note"><i></i> تقدمك محفوظ على هذا الجهاز</span>
+          </div>
+          <div class="progress-grid">
+            <div class="progress-stat"><span class="stat-icon">▤</span><div><strong id="todayPages">0</strong><small>صفحات اليوم</small></div></div>
+            <div class="progress-stat"><span class="stat-icon">◫</span><div><strong id="visitedPages">0</strong><small>صفحة زرتها <em>من ٦٠٤</em></small></div></div>
+            <div class="progress-stat"><span class="stat-icon">✦</span><div><strong id="readingStreak">0</strong><small>يومًا متتابعًا</small></div></div>
+            <div class="goal-stat">
+              <div class="goal-top"><label for="dailyGoal">هدف القراءة اليومي</label><span class="goal-number"><input id="dailyGoal" type="number" min="1" max="20" value="3"> صفحة</span></div>
+              <progress id="dailyProgress" max="3" value="0"></progress>
+              <small id="dailyGoalText">ابدأ بقراءة صفحة لتحقيق هدفك</small>
+            </div>
+          </div>
+        </section>
+
+        <section class="reader-section" id="reader" aria-labelledby="readerTitle">
+          <div class="section-heading">
+            <div><span class="eyebrow">المصحف الشريف</span><h2 id="readerTitle">موضعك مع كتاب الله</h2><p>اقرأ على مهل، وتدبّر كل آية.</p></div>
+            <span class="riwaya"><i></i> رواية حفص عن عاصم</span>
+          </div>
+
+          <div class="reader-tools">
+            <label class="search-box"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="ابحث عن سورة..." autocomplete="off" aria-label="ابحث عن سورة"></label>
+            <label class="select-wrap"><span>السورة</span><select id="surahSelect" aria-label="اختر السورة"><option value="">اختر السورة</option></select></label>
+            <label class="select-wrap"><span>الرسم</span><select id="scriptSelect" aria-label="اختيار رسم المصحف"><option value="uthmani">عثماني</option><option value="simple">مبسط</option></select></label>
+          </div>
+
+          <section class="tajweed-tools" id="tajweedTools" aria-label="أدوات التجويد">
+            <div class="tajweed-intro"><span class="tajweed-emblem">۞</span><div><strong>ألوان أحكام التجويد</strong><small>تعرّف على مواضع الأحكام أثناء التلاوة</small></div></div>
+            <label class="tajweed-switch"><input id="tajweedToggle" type="checkbox"><span class="switch-track"></span><span>تفعيل الألوان</span></label>
+            <div id="tajweedLegend" class="tajweed-legend" hidden>
+              <span><i class="legend-dot madd"></i>المد</span><span><i class="legend-dot ghunnah"></i>الغنة والإدغام</span><span><i class="legend-dot ikhfa"></i>الإخفاء</span><span><i class="legend-dot qalqalah"></i>القلقلة</span><span><i class="legend-dot silent"></i>حروف لا تُنطق</span>
+            </div>
+            <p id="tajweedStatus" class="tajweed-status" aria-live="polite">يمكنك تفعيل ألوان أحكام التجويد أثناء القراءة.</p>
+          </section>
+
+          <div class="reader-layout">
+            <aside class="surah-panel" aria-label="فهرس السور">
+              <div class="panel-title"><div><span class="eyebrow">الفهرس</span><h3>سور القرآن</h3></div><span id="surahCount">—</span></div>
+              <div id="surahList" class="surah-list" aria-label="قائمة السور" aria-live="polite" aria-relevant="additions text"><p class="muted">جارٍ تجهيز فهرس السور…</p></div>
+              <div class="surah-panel-foot"><span>مصحف المدينة</span><span>١١٤ سورة</span></div>
+            </aside>
+
+            <article class="mushaf-panel" id="mushafPanel" aria-live="polite">
+              <div class="mushaf-toolbar">
+                <div class="mushaf-location"><span class="location-mark">۞</span><div><strong id="currentLocation">صفحة ١</strong><small id="mushafEdition">مصحف المدينة · رواية حفص</small></div></div>
+                <div class="reader-quick-tools">
+                  <button id="fontDecrease" type="button" aria-label="تصغير خط القرآن" title="تصغير الخط">A−</button>
+                  <button id="fontIncrease" type="button" aria-label="تكبير خط القرآن" title="تكبير الخط">A+</button>
+                  <button id="fullscreenReader" type="button" aria-label="ملء الشاشة" title="ملء الشاشة">⛶</button>
+                </div>
+              </div>
+              <div class="mushaf-actions">
+                <button class="bookmark" id="bookmarkState" type="button">＋ حفظ موضع القراءة</button>
+                <label class="bookmark-select"><span class="sr-only">المواضع المحفوظة</span><select id="bookmarksSelect" aria-label="الانتقال إلى موضع محفوظ"><option value="">العلامات المحفوظة</option></select></label>
+                <button id="deleteBookmark" class="bookmark-delete" type="button" disabled>حذف</button>
+              </div>
+              <div id="readingContent" class="reading-content">
+                <div class="loading-state"><div class="loading-symbol">۞</div><h3>القرآن الكريم</h3><p>يجري تجهيز بيانات المصحف من مصدر موثوق.</p><small>لن نعرض نصًا قرآنيًا قبل التحقق من مصدره وسلامته.</small></div>
+              </div>
+              <div class="reader-footer">
+                <button id="prevSurah" class="secondary-button" type="button" disabled><span>→</span> السابقة</button>
+                <label class="page-jump">الانتقال إلى <input id="pageJump" type="number" min="1" max="604" value="1" inputmode="numeric" aria-label="رقم الصفحة"> <span>/ ٦٠٤</span></label>
+                <button id="goToPage" class="jump-button" type="button">اذهب</button>
+                <span id="readerStatus" role="status">جارٍ تجهيز المصحف</span>
+                <button id="nextSurah" class="secondary-button" type="button" disabled>التالية <span>←</span></button>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="learning-section" aria-label="الاستماع والتدريب">
+          <section class="recitation-panel" id="recitation" aria-label="مشغل التلاوة">
+            <div class="learning-heading">
+              <span class="learning-icon audio-icon">♫</span>
+              <div><span class="eyebrow">استمع وأنصت</span><h3>مجلس التلاوة</h3><p>استمع إلى الآيات وتابع موضع القراءة.</p></div>
+              <button id="toggleRecitationPanel" class="panel-toggle" type="button" aria-expanded="true" aria-controls="recitationBody">طيّ المشغل −</button>
+            </div>
+            <div id="recitationBody" class="recitation-body">
+              <label class="reciter-select"><span>القارئ</span><select id="reciterSelect" aria-label="اختيار الشيخ"><option value="Minshawy_Murattal_128kbps">محمد صديق المنشاوي</option><option value="Abdul_Basit_Murattal_192kbps">عبد الباسط عبد الصمد</option><option value="Alafasy_128kbps">مشاري العفاسي</option><option value="Husary_128kbps">محمود خليل الحصري</option><option value="Maher_AlMuaiqly_128kbps">ماهر المعيقلي</option></select></label>
+              <div class="recitation-controls">
+                <label class="repeat-select"><span>التكرار</span><select id="repeatSelect" aria-label="عدد مرات تكرار الآية"><option value="1">مرة</option><option value="2">مرتين</option><option value="3">٣ مرات</option><option value="5">٥ مرات</option><option value="10">١٠ مرات</option><option value="0">مستمر</option></select></label>
+                <button id="playSurahAudio" class="audio-action" type="button">السورة كاملة</button>
+                <button id="prevAyahAudio" class="audio-action" type="button">السابق</button>
+                <button id="playSelectedAyah" class="audio-action primary-audio" type="button">▶ تشغيل الآية</button>
+                <button id="nextAyahAudio" class="audio-action" type="button">التالي</button>
+              </div>
+              <p id="audioAyahStatus" class="audio-status" aria-live="polite">اختر آية أو ابدأ التلاوة من أول السورة.</p>
+              <audio id="recitationAudio" controls preload="none"></audio>
+              <p class="audio-note">يمكنك الضغط على أي آية في المصحف للاستماع إليها. الصوتيات عبر <a href="https://everyayah.com/" target="_blank" rel="noopener noreferrer">EveryAyah</a>.</p>
+            </div>
+          </section>
+
+          <section class="practice-panel" id="practice" aria-labelledby="practiceTitle">
+            <div class="learning-heading">
+              <span class="learning-icon practice-icon">◉</span>
+              <div><span class="eyebrow">ثبّت حفظك</span><h3 id="practiceTitle">مساحة المراجعة</h3><p>درّب ذاكرتك آيةً بعد آية.</p></div>
+              <span class="coming-soon">التسميع الصوتي قيد التجهيز</span>
+            </div>
+            <div class="practice-options">
+              <label class="practice-check"><input id="hidePracticeAyah" type="checkbox"><span>إخفاء كلمات الآية</span></label>
+              <label class="practice-check"><input id="practiceBeep" type="checkbox" checked><span>تنبيه صوتي عند الاختلاف</span></label>
+            </div>
+            <div class="practice-target" id="practiceTarget" aria-live="polite"><p>اختر سورة، ثم ابدأ مراجعة الآية الأولى.</p></div>
+            <p id="practiceLiveTranscript" class="practice-live" aria-live="polite">سيظهر هنا ما يلتقطه الميكروفون عند توفر محرك التسميع.</p>
+            <div class="practice-actions">
+              <button id="startPractice" class="audio-action primary-audio" type="button" disabled>التسميع الصوتي قريبًا</button>
+              <button id="stopPractice" class="audio-action" type="button" disabled hidden>إيقاف</button>
+              <button id="resetPractice" class="audio-action" type="button">إعادة الآية</button>
+              <button id="nextPracticeAyah" class="audio-action" type="button">الآية التالية</button>
+            </div>
+            <p id="practiceStatus" class="practice-status" role="status">ميزة التسميع الصوتي قيد التجهيز. أدوات إخفاء الآية والمراجعة متاحة الآن.</p>
+            <small class="practice-disclaimer">قد يخطئ التعرّف الصوتي؛ ولا تمثل نتائجه حكمًا على صحة التجويد أو المخارج.</small>
+          </section>
+        </section>
+
+        <section class="about-section" id="about">
+          <span class="about-emblem">۞</span>
+          <div><span class="eyebrow">أمانة النص</span><h2>النص القرآني أمانة</h2><p>نعرض النص برواية حفص عن عاصم، ونحافظ عليه دون إعادة صياغة أو تعديل. لن نعرض نصًا غير مكتمل أو غير متحقق منه.</p><a href="https://tanzil.net" target="_blank" rel="noopener noreferrer">التعرّف على مصدر النص القرآني <span>↗</span></a></div>
+        </section>
+      </main>
+
+      <footer><span class="footer-brand">تجويد <small>رفيق رحلتك مع القرآن</small></span><span>اللهم اجعل القرآن ربيع قلوبنا ونور صدورنا</span><a href="https://tanzil.net" target="_blank" rel="noopener noreferrer">مصدر النص القرآني</a></footer>
+    </div>
+  </div>
+  <script>
+  (function(){
+    const q=new URLSearchParams(location.search);
+    const s={token:q.get("token")||"",planId:q.get("planId")||"",taskId:q.get("taskId")||"",date:q.get("date")||"",startSurah:Number(q.get("startSurah")||q.get("surah")),startAyah:Number(q.get("startAyah")||q.get("ayah")),endSurah:Number(q.get("endSurah")||q.get("end_surah")),endAyah:Number(q.get("endAyah")||q.get("end_ayah")),startPage:Number(q.get("startPage")),endPage:Number(q.get("endPage")),resumeSurah:Number(q.get("resumeSurah"))||null,resumeAyah:Number(q.get("resumeAyah"))||null,resumePage:Number(q.get("resumePage"))||null};
+    const counts=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+    const valid=/^[a-zA-Z0-9-]{12,100}$/.test(s.token)&&!!s.planId&&!!s.taskId&&/^\\d{4}-\\d{2}-\\d{2}$/.test(s.date)&&Number.isInteger(s.startSurah)&&s.startSurah>=1&&s.startSurah<=114&&Number.isInteger(s.startAyah)&&s.startAyah>=1&&s.startAyah<=counts[s.startSurah-1]&&Number.isInteger(s.endSurah)&&s.endSurah>=s.startSurah&&s.endSurah<=114&&Number.isInteger(s.endAyah)&&s.endAyah>=1&&s.endAyah<=counts[s.endSurah-1]&&(s.startSurah<s.endSurah||s.startAyah<=s.endAyah)&&Number.isInteger(s.startPage)&&s.startPage>=1&&s.startPage<=604&&Number.isInteger(s.endPage)&&s.endPage>=s.startPage&&s.endPage<=604;
+    window.TAJWEED_WIRD_SESSION=valid?s:{invalid:true};
+  })();
+  </script>
+  <script src="app.js?v=17" defer></script>
+  <script src="wird-session.js?v=1" defer></script>
+</body>
+</html>
