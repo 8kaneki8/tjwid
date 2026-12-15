@@ -14,6 +14,8 @@
     recognition: null, starting: false, sessionStartedAt: 0, errors: 0, hints: 0
   };
 
+  let lastReaderIdentity = "";
+
   const toolbar = document.createElement("section");
   toolbar.className = "memorization-toolbar";
   toolbar.setAttribute("aria-label", "اختبار الحفظ والتسميع الصوتي");
@@ -67,6 +69,15 @@
     .trim();
 
   function scanReader() {
+    const identity = ($("currentLocation")?.textContent || "").split("·")[0].trim();
+    if (lastReaderIdentity && identity && identity !== lastReaderIdentity) {
+      stopRecognition();
+      state.active = false; state.hidden = false; state.paused = false; state.errorPaused = false;
+      state.currentPage = null; state.revealed = 0;
+      status("تغير موضع المصحف؛ انتهت جلسة الاختبار السابقة. ابدأ اختبارًا جديدًا.");
+      $("memMicState").textContent = "الميكروفون غير نشط";
+    }
+    if (identity) lastReaderIdentity = identity;
     const text = root.querySelector(".ayah-text");
     if (!text) return;
     const pages = new Map();
@@ -284,7 +295,7 @@
     updateProgress();
   }
 
-  function setPage(page, reset = true) {
+  function setPage(page, reset = false) {
     if (!state.pages.includes(page)) return;
     stopRecognition();
     state.currentPage = page;
