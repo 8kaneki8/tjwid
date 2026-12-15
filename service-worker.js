@@ -1,6 +1,6 @@
-const SHELL_CACHE = "tajweed-shell-v2";
+const SHELL_CACHE = "tajweed-shell-v3";
 const QURAN_CACHE = "tajweed-quran-data-v1";
-const SHELL_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg"];
+const SHELL_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg", "./wird.html", "./wird-session.js"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(SHELL_CACHE).then(cache => cache.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
@@ -21,11 +21,12 @@ self.addEventListener("fetch", event => {
 
   if (url.origin === self.location.origin) {
     if (request.mode === "navigate") {
+      const fallback = url.pathname.endsWith("/wird.html") ? "./wird.html" : "./index.html";
       event.respondWith(fetch(request).then(response => {
         const copy = response.clone();
-        caches.open(SHELL_CACHE).then(cache => cache.put("./index.html", copy));
+        caches.open(SHELL_CACHE).then(cache => cache.put(fallback, copy));
         return response;
-      }).catch(() => caches.match("./index.html")));
+      }).catch(() => caches.match(fallback).then(cached => cached || caches.match("./index.html"))));
       return;
     }
     event.respondWith(caches.match(request).then(cached => {
