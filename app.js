@@ -827,7 +827,7 @@ function stopPractice(message) {
   }
 }
 
-async function startPractice() {
+async function checkAsrAvailability() {\n  const badge = $("asrAvailability");\n  const button = $("startPractice");\n  if (!ASR_API_URL) {\n    badge.textContent = "محرك التسميع غير منشور";\n    button.disabled = true;\n    return false;\n  }\n  try {\n    const response = await fetch(ASR_API_URL + "/v1/health", { cache: "no-store" });\n    const health = await response.json();\n    const ready = response.ok && health.model_loaded === true;\n    badge.textContent = ready ? "محرك التسميع جاهز" : "المحرك لم يكتمل تحميله";\n    button.disabled = !ready;\n    return ready;\n  } catch {\n    badge.textContent = "تعذر الاتصال بمحرك التسميع";\n    button.disabled = true;\n    return false;\n  }\n}\n\nasync function startPractice() {
   if (!state.selected) { $("practiceStatus").textContent = "اختر سورة أولًا."; return; }
   if (!ASR_API_URL) {
     $("practiceStatus").textContent = "محرك التسميع الصوتي لم يُربط بعد. يمكنك استخدام إخفاء الآية والتدرّب عليها، ولن نعرض نتيجة صوتية وهمية.";
@@ -966,3 +966,4 @@ $("recitationAudio").addEventListener("pause", () => {
 });
 loadQuran();
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));
+\ncheckAsrAvailability();\n
