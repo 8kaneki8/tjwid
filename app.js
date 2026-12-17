@@ -242,10 +242,24 @@ function renderAyahs() {
       span.addEventListener("keydown", event => {
         if (event.key === "Enter" || event.key === " ") { event.preventDefault(); span.click(); }
       });
-      const markup = state.script === "uthmani" && state.tajweedEnabled ? state.tajweedBySurah.get(group.surah.id)?.get(ayah.number) : null;
-      const colored = markup ? tajweedFragment(markup, ayah.text) : null;
-      if (colored) span.append(colored); else span.append(document.createTextNode(ayah.text));
-      span.append(document.createTextNode(" "));
+      const isPracticeAyah = state.practiceSurah === group.surah.id && state.practiceAyah === ayah.number && state.practiceWords.length;
+      if (isPracticeAyah) {
+        const wordNodes = document.createDocumentFragment();
+        state.practiceWords.forEach((word, index) => {
+          const wordSpan = document.createElement("span");
+          wordSpan.className = "recitation-word" + (word.status && word.status !== "pending" ? " word-" + word.status : "");
+          wordSpan.dataset.practiceWord = String(index);
+          wordSpan.textContent = word.text;
+          if (word.status === "correct") wordSpan.setAttribute("aria-label", "تم التعرف على الكلمة");
+          wordNodes.append(wordSpan, document.createTextNode(" "));
+        });
+        span.append(wordNodes);
+      } else {
+        const markup = state.script === "uthmani" && state.tajweedEnabled ? state.tajweedBySurah.get(group.surah.id)?.get(ayah.number) : null;
+        const colored = markup ? tajweedFragment(markup, ayah.text) : null;
+        if (colored) span.append(colored); else span.append(document.createTextNode(ayah.text));
+        span.append(document.createTextNode(" "));
+      }
       const marker = document.createElement("span");
       marker.className = "ayah-marker";
       marker.setAttribute("aria-label", "الآية " + ayah.number);
@@ -631,7 +645,7 @@ function preparePracticeAyah() {
   state.practiceWords = practiceWordsFromAyah(ayah).map(text => ({text, status:"pending"}));
   state.practiceIndex = 0;
   renderPracticeWords();
-  $("practiceStatus").textContent = ayah ? "جاهز لتسميع الآية " + ayah.number + " من سورة " + state.surahs[state.selected - 1].name + "." : "اختر سورة أولًا.";
+  $("practiceStatus").textContent = ayah ? "جاهز لتسميع الآية " + ayah.number + " من سورة " + state.surahs[state.selected - 1].name + ". اضغط «ابدأ التسميع» لبدء الميكروفون." : "اختر سورة أولًا.";\n  if (state.pageVerses.some(item => item.surahId === state.practiceSurah && item.number === state.practiceAyah)) renderAyahs();
 }
 function playPracticeErrorTone() {
   if (!$("practiceBeep").checked) return;
@@ -703,6 +717,14 @@ function applyPracticeTranscript(transcript, alternatives = []) {
   }
   if (changed) {
     renderPracticeWords();
+    // Mirror word-by-word recognition in the original Mushaf line, not in a duplicate verse.
+    document.querySelectorAll(".ayah[data-surah='" + state.practiceSurah + "'][data-ayah='" + state.practiceAyah + "'] [data-practice-word]").forEach(node => {
+      const word = state.practiceWords[Number(node.dataset.practiceWord)];
+      if (!word) return;
+      node.classList.remove("word-pending", "word-correct", "word-wrong", "word-review");
+      if (word.status && word.status !== "pending") node.classList.add("word-" + word.status);
+      node.setAttribute("aria-label", word.status === "correct" ? "تم التعرف على الكلمة" : word.status === "wrong" ? "اختلاف محتمل في الكلمة" : "كلمة لم يتم تسميعها بعد");
+    });
     const correct = state.practiceWords.filter(word => word.status === "correct").length;
     const wrong = state.practiceWords.filter(word => word.status === "wrong").length;
     const review = state.practiceWords.filter(word => word.status === "review").length;
@@ -712,7 +734,7 @@ function applyPracticeTranscript(transcript, alternatives = []) {
 }
 const PRACTICE_SEGMENT_MS = 6500;
 
-const ASR_API_URL = "";
+const ASR_API_URL = String(window.TAJWEED_ASR_API_URL || "").replace(/\\/+$/, "");
 
 async function transcribePracticeSegment(session, blob) {
   const apiUrl = ASR_API_URL;
@@ -805,7 +827,7 @@ function stopPractice(message) {
   }
 }
 
-async function startPractice() {
+async function checkAsrAvailability() {\n  const badge = $("asrAvailability");\n  const button = $("startPractice");\n  if (!ASR_API_URL) {\n    badge.textContent = "محرك التسميع غير منشور";\n    button.disabled = true;\n    return false;\n  }\n  try {\n    const response = await fetch(ASR_API_URL + "/v1/health", { cache: "no-store" });\n    const health = await response.json();\n    const ready = response.ok && health.model_loaded === true;\n    badge.textContent = ready ? "محرك التسميع جاهز" : "المحرك لم يكتمل تحميله";\n    button.disabled = !ready;\n    return ready;\n  } catch {\n    badge.textContent = "تعذر الاتصال بمحرك التسميع";\n    button.disabled = true;\n    return false;\n  }\n}\n\nasync function startPractice() {
   if (!state.selected) { $("practiceStatus").textContent = "اختر سورة أولًا."; return; }
   if (!ASR_API_URL) {
     $("practiceStatus").textContent = "محرك التسميع الصوتي لم يُربط بعد. يمكنك استخدام إخفاء الآية والتدرّب عليها، ولن نعرض نتيجة صوتية وهمية.";
@@ -944,3 +966,4 @@ $("recitationAudio").addEventListener("pause", () => {
 });
 loadQuran();
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));
+\ncheckAsrAvailability();\n
