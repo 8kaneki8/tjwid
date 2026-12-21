@@ -241,14 +241,16 @@ test("tracker: استبدال كلمة = substituted وحالة review", () => {
   assert.deepEqual(st.position, { surah: 1, ayah: 6, wordIndex: 0 });
 });
 
-test("tracker: حذف كلمة = omitted ويكمل بعدها", () => {
+test("tracker: غياب كلمة واحدة بين مؤكدتين = مرجحة بالذكاء لا إنذار حذف", () => {
+  // غامض بين إسقاط تعرّف وحذف قارئ؛ منع الخطأ الكاذب أولوية محمد.
+  // تخطي آية/كلمات متعددة يبقى omitted/skipped-ayah (اختبار لاحق).
   const tr = core.createTracker(index);
   tr.setPosition(1, 5, 0);
   const st = tr.feed(["إياك", "وإياك", "نستعين"], { at: 1000 });
-  assert.equal(st.wordStates["1:5:1"], "omitted");
-  assert.equal(st.stats.omitted, 1);
+  assert.equal(st.wordStates["1:5:1"], "likely");
+  assert.equal(st.stats.omitted, 0);
   assert.equal(st.stats.correct, 3);
-  assert.ok(st.notes.some(n => n.type === "omitted"));
+  assert.ok(!st.notes.some(n => n.type === "omitted"));
 });
 
 test("tracker: تخطي آية كاملة = skipped-ayah", () => {

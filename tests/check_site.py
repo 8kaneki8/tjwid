@@ -58,7 +58,14 @@ for token in ["--primary:", "--secondary:", "--background:", "--elevated:",
               "--text-primary:", "--text-secondary:", "--border:", "--success:",
               "--warning:", "--error:", "--focus:", "--disabled:"]:
     assert token in styles, f"styles.css missing {token}"
-assert "tajweed-shell-v11" in worker and "wird-recitation.js" in worker
+assert "tajweed-shell-v12" in worker and "wird-recitation.js" in worker
+# طبقة الحسم الذكية: حالة مرجحة + تلوين مرحلي أثناء القراءة
+core_js = Path("recitation-core.js").read_text(encoding="utf-8")
+smart_js = Path("smart-recitation.js").read_text(encoding="utf-8")
+styles_css = Path("styles.css").read_text(encoding="utf-8")
+assert "provisionalStates" in core_js and '"likely"' in core_js
+assert "provisionalStates" in smart_js and "مرجحة بالذكاء" in smart_js
+assert ".word-likely" in styles_css
 print("Wird contract checks passed.")
 
 # Smart recitation: core + UI loaded on both pages, cached, name stays «تجويد».

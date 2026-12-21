@@ -163,6 +163,7 @@
     <div class="smart-candidates" id="smartCandidates" aria-label="مواضع محتملة"></div>
     <div class="smart-legend" aria-label="دلالات ألوان الكلمات">
       <span><i style="background:#dff3e5"></i>متعرف عليها</span>
+      <span><i style="background:#eef7ee"></i>مرجحة بالذكاء</span>
       <span><i style="background:#dbeafe"></i>الحالية</span>
       <span><i style="background:#ffedd5"></i>مراجعة</span>
       <span><i style="background:#fef3c7"></i>محذوفة محتملة</span>
@@ -614,14 +615,19 @@
     catch { try { tracker.feed(words); } catch {} }
     applyState(trackerState(), false);
   }
+  let provisionalAccum = {};
   function provisionalFromInterim(transcript) {
     const c = core();
-    if (!c || !index || typeof c.provisionalPosition !== "function") return;
+    if (!c || !index) return;
     const state = trackerState();
     const from = state && normPos(state.position);
     const t0 = performance.now();
     let found = null;
-    try { found = c.provisionalPosition(index, from, tokenize(transcript)); } catch {}
+    try {
+      found = typeof c.provisionalStates === "function"
+        ? c.provisionalStates(index, from, tokenize(transcript))
+        : c.provisionalPosition(index, from, tokenize(transcript));
+    } catch {}
     metrics.matchMsTotal += performance.now() - t0; metrics.matchCount++;
     if (!found || !found.position) return;
     const pos = normPos(found.position);
@@ -630,11 +636,19 @@
     if (from && index.globalIndexOf) {
       const a = index.globalIndexOf(from.surah, from.ayah, from.wordIndex || 0);
       const b = index.globalIndexOf(pos.surah, pos.ayah, pos.wordIndex || 0);
-      if (b <= a) return;
+      if (b <= a && !found.states) return;
     }
     metrics.provisionalJumps++;
-    const states = { ...(state && state.wordStates ? state.wordStates : {}) };
+    // الذكاء يحدد أثناء القراءة: حالات مرحلية متراكمة تلوّن كل كلمة مرّت،
+    // والحالات النهائية المؤكدة تحل محلها عند وصولها.
+    if (found.states) provisionalAccum = { ...provisionalAccum, ...found.states };
+    const states = { ...provisionalAccum, ...(state && state.wordStates ? state.wordStates : {}) };
     states[pos.surah + ":" + pos.ayah + ":" + pos.wordIndex] = "current";
+    if (mode === "teacher") {
+      for (const k of Object.keys(states)) {
+        if (states[k] === "review" || states[k] === "omitted") states[k] = "likely";
+      }
+    }
     if (typeof window.TAJWEED_APPLY_WORD_STATES === "function") window.TAJWEED_APPLY_WORD_STATES(states);
     els.position.textContent = "موضعك الآن: " + posLabel(pos);
     lastPosition = pos;
@@ -760,7 +774,7 @@
     const c = core();
     tracker = c ? c.createTracker(index) : fallbackTracker(index);
     pauses = []; lastPosition = null; lastFinalKey = ""; lastFeedAt = 0; fatal = false; restarts = 0;
-    if (typeof window.TAJWEED_APPLY_WORD_STATES === "function") window.TAJWEED_APPLY_WORD_STATES({});
+    provisionalAccum = {}; if (typeof window.TAJWEED_APPLY_WORD_STATES === "function") window.TAJWEED_APPLY_WORD_STATES({});
     if (mode === "test") {
       const range = testRange();
       trackerSetPosition({ surah: range.surah, ayah: range.from, wordIndex: 0 });
@@ -987,7 +1001,7 @@
     const clearBtn = document.createElement("button");
     clearBtn.type = "button"; clearBtn.textContent = "مسح ألوان الجلسة";
     clearBtn.addEventListener("click", () => {
-      if (typeof window.TAJWEED_APPLY_WORD_STATES === "function") window.TAJWEED_APPLY_WORD_STATES({});
+      provisionalAccum = {}; if (typeof window.TAJWEED_APPLY_WORD_STATES === "function") window.TAJWEED_APPLY_WORD_STATES({});
       els.position.textContent = "";
     });
     actions.append(clearBtn);
