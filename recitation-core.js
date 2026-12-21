@@ -989,6 +989,55 @@
     });
   }
 
+
+  /* Provisional position from interim (partial) results: scan a forward
+   * window from the known position for the best alignment of the latest
+   * spoken words, so the UI can jump ahead immediately instead of waiting
+   * for a final result. Pure: mutates nothing, commits no word states.
+   * Returns {position, globalIndex, score, matched} or null. */
+  function provisionalPosition(index, fromPosition, words, opts) {
+    opts = opts || {};
+    var seq = index && index.sequence;
+    if (!seq || !seq.length) return null;
+    var tokens = tokenize(words).map(normalizeWord).filter(Boolean);
+    if (tokens.length < 2) return null;
+    var tail = tokens.slice(-8);
+    var from = 0;
+    if (fromPosition) {
+      from = index.globalIndexOf(fromPosition.surah, fromPosition.ayah,
+        fromPosition.wordIndex || 0);
+      if (from < 0) from = 0;
+    }
+    var windowSize = opts.window || 600;
+    var best = null;
+    var startMin = Math.max(0, from - tail.length);
+    var startMax = Math.min(seq.length - 1, from + windowSize);
+    for (var start = startMin; start <= startMax; start++) {
+      var score = 0, matched = 0;
+      for (var k = 0; k < tail.length && start + k < seq.length; k++) {
+        var sim = wordSimilarity(tail[k], seq[start + k].norm);
+        score += sim;
+        if (sim >= THRESHOLDS.acceptSimilarity) matched++;
+      }
+      score /= tail.length;
+      // Prefer nearer matches on ties to avoid oscillation.
+      var adjusted = score - Math.abs(start - from) * 0.00005;
+      if (!best || adjusted > best.adjusted) {
+        best = { start: start, score: score, matched: matched, adjusted: adjusted };
+      }
+      if (score >= 0.99 && start >= from) break;
+    }
+    if (!best || best.score < 0.72 || best.matched < Math.ceil(tail.length * 0.6)) return null;
+    var endIndex = Math.min(seq.length - 1, best.start + tail.length);
+    return {
+      position: index.positionOf(endIndex),
+      globalIndex: endIndex,
+      score: best.score,
+      matched: best.matched,
+      total: tail.length,
+    };
+  }
+
   return {
     THRESHOLDS: THRESHOLDS,
     normalizeWord: normalizeWord,
@@ -998,6 +1047,7 @@
     buildIndex: buildIndex,
     locate: locate,
     createTracker: createTracker,
+    provisionalPosition: provisionalPosition,
     spacedPriority: spacedPriority,
   };
 });
