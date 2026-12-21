@@ -380,3 +380,9 @@ body.dark .ayah.ayah-just-completed{animation-name:ayah-complete-dark}
   .ayah.ayah-just-completed{animation:none}
   .mushaf-word{transition:none}
 }
+
+.smart-engine{margin:.6rem 0}
+.smart-engine label{display:flex;flex-direction:column;gap:.35rem;font-weight:600}
+.smart-engine select{padding:.55rem;border-radius:.6rem;max-width:100%}
+.smart-engine-progress{display:flex;align-items:center;gap:.6rem;margin-top:.5rem;flex-wrap:wrap}
+.smart-engine-progress progress{flex:1;min-width:140px;height:1rem}

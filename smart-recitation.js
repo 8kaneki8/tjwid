@@ -127,6 +127,18 @@
       <button type="button" data-mode="teacher" aria-pressed="false">معلم هادئ</button>
       <button type="button" data-mode="test" aria-pressed="false">اختبار حفظ</button>
     </div>
+    <div class="smart-engine">
+      <label>محرك التعرف
+        <select id="smartEngine" aria-label="محرك التعرف الصوتي">
+          <option value="browser">متصفحك (سريع، يحتاج Chrome/Edge)</option>
+          <option value="triple">المتخصص: 3 محركات على جهازك بإجماع (Moonshine + Whisper Base + Whisper Tiny، تنزيل مرة واحدة ~150MB، يعمل في Brave ودون إرسال صوت)</option>
+        </select>
+      </label>
+      <div class="smart-engine-progress" id="smartEngineProgress" hidden>
+        <progress id="smartEngineBar" max="100" value="0"></progress>
+        <span id="smartEngineText">جارٍ تحميل المحركات…</span>
+      </div>
+    </div>
     <div class="smart-test-config" id="smartTestConfig" hidden>
       <label>السورة<select id="smartTestSurah" aria-label="سورة الاختبار"></select></label>
       <label>من آية<input id="smartTestFrom" type="number" min="1" value="1" inputmode="numeric"></label>
@@ -167,6 +179,8 @@
     start: $("smartStart"), pause: $("smartPause"), resume: $("smartResume"), finish: $("smartFinish"),
     restartAyah: $("smartRestartAyah"), listen: $("smartListen"), listenThen: $("smartListenThenRecite"),
     go: $("smartGoPosition"), wave: $("smartWave"), review: $("smartReview"), stats: $("smartStats"),
+    engine: $("smartEngine"), engineProgress: $("smartEngineProgress"),
+    engineBar: $("smartEngineBar"), engineText: $("smartEngineText"),
     testConfig: $("smartTestConfig"), testSurah: $("smartTestSurah"), testFrom: $("smartTestFrom"),
     testTo: $("smartTestTo"), testHide: $("smartTestHide"), testShow: $("smartTestShow")
   };
@@ -198,6 +212,16 @@
   const metrics = { interimProcessed: 0, interimDropped: 0, finalsDeduped: 0,
     provisionalJumps: 0, matchMsTotal: 0, matchCount: 0, graceHeld: 0 };
   window.__tajweedMetrics = metrics;
+  // Triple-engine (on-device consensus) state.
+  let asrWorker = null, asrReady = false, asrSeq = 0, asrBusy = false;
+  let pcmChunks = [], pcmSamples = 0, speechSamples = 0, silenceMs = 0, lastChunkAt = 0;
+  let captureNode = null, pendingFinal = null;
+  const triple = () => els.engine && els.engine.value === "triple";
+  try { const saved = localStorage.getItem("tajweed-engine"); if (saved && els.engine) els.engine.value = saved; } catch {}
+  if (els.engine) els.engine.addEventListener("change", () => {
+    try { localStorage.setItem("tajweed-engine", els.engine.value); } catch {}
+    reflectButtons();
+  });
   const pageCache = new Map();
 
   function setStatus(text) { els.status.textContent = text; }
@@ -372,8 +396,10 @@
       audioCtx = new AC();
       analyser = audioCtx.createAnalyser();
       analyser.fftSize = 512;
-      audioCtx.createMediaStreamSource(stream).connect(analyser);
+      const src = audioCtx.createMediaStreamSource(stream);
+      src.connect(analyser);
       drawWave();
+      if (triple()) startCapture(src);
     }
   }
   function drawWave() {
@@ -399,10 +425,147 @@
     };
     tick();
   }
+  function startCapture(src) {
+    pcmChunks = []; pcmSamples = 0; speechSamples = 0; silenceMs = 0;
+    captureNode = audioCtx.createScriptProcessor(4096, 1, 1);
+    const ratio = audioCtx.sampleRate / 16000;
+    captureNode.onaudioprocess = e => {
+      if (!running || paused) return;
+      const input = e.inputBuffer.getChannelData(0);
+      const out = new Float32Array(Math.floor(input.length / ratio));
+      let energy = 0;
+      for (let i = 0; i < out.length; i++) { out[i] = input[Math.floor(i * ratio)]; energy += out[i] * out[i]; }
+      const rms = Math.sqrt(energy / Math.max(1, out.length));
+      pcmChunks.push(out); pcmSamples += out.length;
+      const ms = (out.length / 16000) * 1000;
+      if (rms > 0.015) { speechSamples += out.length; silenceMs = 0; } else silenceMs += ms;
+      const now = Date.now();
+      // Provisional Moonshine chunk every 1.2s over last 4s (latest wins).
+      if (speechSamples > 8000 && now - lastChunkAt > 1200 && !asrBusy) {
+        lastChunkAt = now;
+        sendAsr("chunk", tailPcm(4));
+      }
+      // Final segment on 800ms silence or 8s cap -> consensus.
+      if (speechSamples > 12000 && (silenceMs > 800 || pcmSamples > 16000 * 8)) {
+        const audio = allPcm();
+        pcmChunks = []; pcmSamples = 0; speechSamples = 0; silenceMs = 0;
+        pendingAudio = audio.slice();
+        sendAsr("final", audio);
+      } else if (pcmSamples > 16000 * 12 && speechSamples <= 12000) {
+        pcmChunks = []; pcmSamples = 0; speechSamples = 0;
+      }
+    };
+    src.connect(captureNode);
+    captureNode.connect(audioCtx.destination);
+  }
+  function allPcm() {
+    const out = new Float32Array(pcmSamples); let o = 0;
+    for (const c of pcmChunks) { out.set(c, o); o += c.length; }
+    return out;
+  }
+  function tailPcm(seconds) {
+    const all = allPcm();
+    return all.slice(Math.max(0, all.length - 16000 * seconds));
+  }
+  function sendAsr(type, audio, extra) {
+    if (!asrWorker || !asrReady) return;
+    asrBusy = type !== "chunk";
+    asrWorker.postMessage({ type, seq: ++asrSeq, audio: audio.buffer, ...(extra || {}) }, [audio.buffer]);
+  }
+  async function initTriple() {
+    if (asrReady && asrWorker) return true;
+    els.engineProgress.hidden = false;
+    els.engineBar.value = 0;
+    els.engineText.textContent = "جارٍ تحميل 3 محركات على جهازك (مرة واحدة ~150MB ثم تُخزن)…";
+    let device = "wasm";
+    try {
+      if (navigator.gpu) {
+        const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+        if (adapter) device = "webgpu";
+      }
+    } catch {}
+    return new Promise(resolve => {
+      try {
+        asrWorker = new Worker("asr-engines-worker.js?v=1", { type: "module" });
+      } catch { resolve(false); return; }
+      const readyEngines = new Set();
+      asrWorker.onmessage = e => {
+        const m = e.data || {};
+        if (m.type === "progress") {
+          els.engineBar.value = m.pct;
+          els.engineText.textContent = "تحميل " + m.engine + "… " + m.pct + "%";
+        } else if (m.type === "engine-ready") {
+          readyEngines.add(m.engine);
+          els.engineText.textContent = "جاهز: " + [...readyEngines].join(" + ") + " (" + m.device + ")";
+        } else if (m.type === "engine-failed") {
+          els.engineText.textContent = "تعذر تحميل " + m.engine + "؛ سنكمل بالمتاح.";
+        } else if (m.type === "ready") {
+          asrReady = m.results.some(r => r.ok);
+          els.engineProgress.hidden = asrReady;
+          if (!asrReady) els.engineText.textContent = "تعذر تحميل المحركات؛ تحقق من الاتصال وحاول مجددًا.";
+          resolve(asrReady);
+        } else if (m.type === "chunk-result") {
+          if (m.result && m.result.text && running && !paused) {
+            lastResultAt = Date.now();
+            els.interim.textContent = "أسمعك الآن: " + m.result.text;
+            provisionalFromInterim(m.result.text);
+          }
+        } else if (m.type === "final-result") {
+          asrBusy = false;
+          handleConsensus(m.outputs, m.seq);
+        } else if (m.type === "tiebreak-result") {
+          asrBusy = false;
+          if (pendingFinal) {
+            const outputs = [...pendingFinal.outputs, m.result];
+            pendingFinal = null;
+            adoptConsensus(outputs);
+          }
+        }
+      };
+      asrWorker.onerror = () => { if (!asrReady) resolve(false); };
+      asrWorker.postMessage({ type: "init", device });
+    });
+  }
+  function contextWords() {
+    const pos = normPos((trackerState() || {}).position) || lastPosition;
+    if (!pos || !index || !index.flat) return [];
+    const words = [];
+    for (const w of index.flat) {
+      if (w.surah === pos.surah && Math.abs(w.ayah - pos.ayah) <= 1) words.push(w.word || w.text || "");
+      if (words.length > 120) break;
+    }
+    return words;
+  }
+  function handleConsensus(outputs, seq) {
+    const live = (outputs || []).filter(o => o.text);
+    const C = window.TAJWEED_CONSENSUS;
+    if (live.length === 2 && C && C.agreement(live[0].text, live[1].text) < 0.6 && pendingAudio) {
+      pendingFinal = { outputs };
+      els.interim.textContent = "المحركان اختلفا؛ Whisper Tiny يحسم…";
+      sendAsr("tiebreak", pendingAudio);
+      return;
+    }
+    adoptConsensus(outputs);
+  }
+  let pendingAudio = null;
+  function adoptConsensus(outputs) {
+    const C = window.TAJWEED_CONSENSUS;
+    const live = (outputs || []).filter(o => o.text);
+    if (!live.length) { setStatus("المحركات لم تتعرف على كلمات في هذا المقطع؛ واصل القراءة بصوت واضح."); return; }
+    const result = C ? C.consensus(live, contextWords()) : { text: live[0].text, agreed: 0, disputed: 0 };
+    metrics.consensusSegments = (metrics.consensusSegments || 0) + 1;
+    metrics.consensusAgreedWords = (metrics.consensusAgreedWords || 0) + (result.agreed || 0);
+    metrics.consensusDisputedWords = (metrics.consensusDisputedWords || 0) + (result.disputed || 0);
+    if (!result.text) return;
+    lastResultAt = Date.now();
+    els.interim.textContent = "إجماع المحركات: " + result.text;
+    feedFinal(result.text, live.map(o => o.text));
+  }
   function closeMic() {
     cancelAnimationFrame(waveRaf);
     if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
     if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+    if (captureNode) { captureNode.onaudioprocess = null; try { captureNode.disconnect(); } catch {} captureNode = null; }
     analyser = null; level = 0;
     const ctx = els.wave.getContext("2d");
     ctx && ctx.clearRect(0, 0, els.wave.width, els.wave.height);
@@ -411,7 +574,7 @@
   // Honest signal indicator: driven by measured level + recognition results.
   setInterval(() => {
     let stateName, text;
-    if (!Recognition) { stateName = "unavailable"; text = "التعرف الصوتي غير متاح في هذا المتصفح"; }
+    if (!Recognition && !triple()) { stateName = "unavailable"; text = "التعرف الصوتي غير متاح في هذا المتصفح"; }
     else if (!running) { stateName = "silent"; text = "لم تبدأ الجلسة"; }
     else if (paused) { stateName = "silent"; text = "إيقاف مؤقت"; }
     else if (Date.now() - lastResultAt < 3500) { stateName = "recognizing"; text = "يتعرف على قراءتك"; }
@@ -560,7 +723,7 @@
 
   // ---------- session control ----------
   function reflectButtons() {
-    els.start.disabled = running || !Recognition;
+    els.start.disabled = running || (!Recognition && !triple());
     els.start.textContent = running ? "الجلسة تعمل" : "ابدأ التسميع";
     els.pause.disabled = !running || paused;
     els.pause.hidden = paused;
@@ -578,9 +741,14 @@
   }
   async function startSession(startAt) {
     if (running) return;
-    if (!Recognition) {
-      setStatus("متصفحك لا يدعم التعرف الصوتي (Web Speech)؛ وهذا شائع في Firefox، وقد يفشل التعرف الشبكي في Brave. جرّب Chrome أو Edge حديثًا عبر HTTPS.");
+    if (!Recognition && !triple()) {
+      setStatus("متصفحك لا يدعم التعرف الصوتي (Web Speech)؛ وهذا شائع في Firefox، وقد يفشل التعرف الشبكي في Brave. اختر «المحرك المتخصص» ليعمل على جهازك، أو جرّب Chrome أو Edge.");
       return;
+    }
+    if (triple()) {
+      els.start.disabled = true;
+      const ok = await initTriple();
+      if (!ok) { setStatus("تعذر تحميل محركات الجهاز؛ تحقق من الاتصال (التنزيل مرة واحدة) أو اختر محرك المتصفح."); reflectButtons(); return; }
     }
     els.start.disabled = true;
     try { await ensureIndex(); }
@@ -623,7 +791,8 @@
       : "الميكروفون يعمل. اقرأ بصوت واضح؛ الكلمات المتعرف عليها تتلون على المصحف.");
     reflectButtons();
     applyState(trackerState(), false);
-    startRecognition();
+    if (!triple()) startRecognition();
+    else setStatus("المحركات الثلاثة جاهزة على جهازك؛ اقرأ من أي موضع، وسنعتمد ما اتفقت عليه.");
   }
   function pauseSession() {
     if (!running || paused) return;
@@ -641,7 +810,7 @@
     if (audioCtx) audioCtx.resume().catch(() => {});
     setStatus("استأنفنا الاستماع؛ واصل القراءة من موضعك.");
     reflectButtons();
-    startRecognition();
+    if (!triple()) startRecognition();
   }
   function stopSession(showReview) {
     stopRecognition();
