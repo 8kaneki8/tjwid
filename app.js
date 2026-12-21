@@ -836,7 +836,7 @@ async function checkAsrAvailability() {
     window.dispatchEvent(new CustomEvent("tajweed-asr-availability", { detail: { ready } }));
   };
   if (!ASR_API_URL) {
-    if (badge) badge.textContent = "محرك التسميع غير منشور";
+    if (badge) badge.textContent = "التحقق من بديل المتصفح";
     if (button) button.disabled = true;
     setAvailability(false);
     return false;
@@ -860,7 +860,7 @@ async function checkAsrAvailability() {
 async function startPractice() {
   if (!state.selected) { $("practiceStatus").textContent = "اختر سورة أولًا."; return; }
   if (!ASR_API_URL) {
-    $("practiceStatus").textContent = "محرك التسميع الصوتي لم يُربط بعد. يمكنك استخدام إخفاء الآية والتدرّب عليها، ولن نعرض نتيجة صوتية وهمية.";
+    $("practiceStatus").textContent = "تعذر بدء تعرف المتصفح الصوتي هنا. أعد تحميل الصفحة، أو جرّب Chrome أو Edge حديثًا عبر HTTPS؛ ويمكنك أيضًا استخدام إخفاء الآية للمراجعة.";
     return;
   }
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
@@ -999,7 +999,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
 
 checkAsrAvailability();
 
-// Hooks used only by the wird page Web Speech fallback; the ASR path above is unchanged.
+// Hooks used by the Web Speech fallback (main practice + wird pages); ASR path unchanged.
 window.TAJWEED_PRACTICE = {
   applyTranscript: applyPracticeTranscript,
   prepare: preparePracticeAyah,

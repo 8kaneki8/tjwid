@@ -1,7 +1,7 @@
 (function () {
   "use strict";
-  // Web Speech fallback for the wird page only, used when the ASR engine is
-  // unavailable. The ASR path in app.js (and index.html) is untouched.
+  // Web Speech fallback for the main practice panel and the wird page, used
+  // when the backend ASR engine is unavailable. The ASR path in app.js is untouched.
   // We never record, store, or send audio ourselves; recognition is done by
   // the browser's own speech service, which may process audio per its policy.
   const $ = id => document.getElementById(id);
@@ -45,7 +45,7 @@
   }
   function reflectButtons() {
     const listening = wantListening;
-    startButton.disabled = listening || !fallbackActive;
+    startButton.disabled = listening || !fallbackActive || !Recognition;
     startButton.textContent = listening ? "جارٍ الاستماع…" : "ابدأ التسميع بالميكروفون";
     stopButton.hidden = !listening;
     stopButton.disabled = !listening;
@@ -96,11 +96,11 @@
       teardown("تعذر فتح الميكروفون. تحقق من توصيله ومن صلاحيات المتصفح.");
     } else if (code === "language-not-supported") {
       fatalError = true;
-      teardown("متصفحك لا يدعم التعرف الصوتي بالعربية هنا. جرّب Chrome أو Edge حديثًا.");
+      teardown("متصفحك لا يدعم التعرف الصوتي بالعربية هنا (قد يحدث هذا في Brave وFirefox). جرّب Chrome أو Edge حديثًا.");
     } else if (code === "no-speech") {
       setStatus("لم يلتقط الميكروفون كلمات. واصل القراءة بصوت واضح، أو أوقف التسميع وأعد المحاولة.");
     } else if (code === "network") {
-      setStatus("تعذر الاتصال بخدمة التعرف الصوتي في المتصفح. تحقق من الإنترنت ثم أعد المحاولة.");
+      setStatus("تعذر الاتصال بخدمة التعرف الصوتي في المتصفح؛ فهي تحتاج إنترنت، وقد تفشل في Brave وFirefox. تحقق من الاتصال، أو جرّب Chrome أو Edge حديثًا.");
     } else if (code === "aborted") {
       // expected when we stop deliberately
     } else if (code) {
@@ -137,7 +137,7 @@
   async function start() {
     if (!fallbackActive || wantListening) return;
     if (!Recognition) {
-      setStatus("متصفحك لا يدعم التعرف الصوتي (Web Speech). جرّب Chrome أو Edge حديثًا، أو استخدم إخفاء الآية للمراجعة.");
+      setStatus("متصفحك لا يدعم التعرف الصوتي (Web Speech)؛ وهذا شائع في Firefox. جرّب Chrome أو Edge حديثًا، أو استخدم إخفاء الآية للمراجعة.");
       return;
     }
     if (window.TAJWEED_PRACTICE && window.TAJWEED_PRACTICE.isComplete()) window.TAJWEED_PRACTICE.prepare();
@@ -168,13 +168,13 @@
   function activateFallback() {
     if (fallbackActive) return;
     fallbackActive = true;
-    if (badge) badge.textContent = Recognition ? "التسميع عبر متصفحك" : "التعرف الصوتي غير مدعوم هنا";
+    if (badge) badge.textContent = Recognition ? "بديل المتصفح جاهز" : "التعرف الصوتي غير مدعوم هنا";
     reflectButtons();
     if (Recognition) {
-      setStatus("محرك التسميع غير متاح حاليًا، ففعّلنا تعرف متصفحك الصوتي (ar-SA) داخل هذه الصفحة. اضغط آية لتحديدها ثم «ابدأ التسميع بالميكروفون». التعرف مساعد قد يخطئ، ولا نحفظ أو نرسل تسجيلات من عندنا.");
+      setStatus("فعّلنا تعرف متصفحك الصوتي (ar-SA) داخل هذه الصفحة. اضغط آية لتحديدها ثم «ابدأ التسميع بالميكروفون». التعرف مساعد قد يخطئ، ولا نحفظ أو نرسل تسجيلات من عندنا؛ خدمة متصفحك هي التي تعالج الصوت.");
     } else {
       startButton.disabled = true;
-      setStatus("محرك التسميع غير متاح، ومتصفحك لا يدعم التعرف الصوتي البديل. يمكنك استخدام إخفاء الآية والمراجعة، أو تجربة Chrome أو Edge حديثًا.");
+      setStatus("متصفحك لا يدعم التعرف الصوتي البديل (وهذا شائع في Firefox، وقد يفشل التعرف الشبكي في Brave). يمكنك استخدام إخفاء الآية والمراجعة، أو تجربة Chrome أو Edge حديثًا.");
     }
   }
   function deactivateFallback() {
