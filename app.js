@@ -608,7 +608,7 @@ $("dailyGoal").addEventListener("change", event => {
 });
 
 function normalizeArabicWord(word) {
-  return String(word || "").normalize("NFKC").replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/[^\u0621-\u064A]/g, "");
+  return String(word || "").normalize("NFKC").replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/ة/g, "ه").replace(/ء/g, "").replace(/[^\u0621-\u064A]/g, "");
 }
 function currentPracticeAyah() {
   const surah = state.surahs.find(item => item.id === state.selected);
@@ -645,7 +645,8 @@ function preparePracticeAyah() {
   state.practiceWords = practiceWordsFromAyah(ayah).map(text => ({text, status:"pending"}));
   state.practiceIndex = 0;
   renderPracticeWords();
-  $("practiceStatus").textContent = ayah ? "جاهز لتسميع الآية " + ayah.number + " من سورة " + state.surahs[state.selected - 1].name + ". اضغط «ابدأ التسميع» لبدء الميكروفون." : "اختر سورة أولًا.";\n  if (state.pageVerses.some(item => item.surahId === state.practiceSurah && item.number === state.practiceAyah)) renderAyahs();
+  $("practiceStatus").textContent = ayah ? "جاهز لتسميع الآية " + ayah.number + " من سورة " + state.surahs[state.selected - 1].name + ". اضغط «ابدأ التسميع» لبدء الميكروفون." : "اختر سورة أولًا.";
+  if (state.pageVerses.some(item => item.surahId === state.practiceSurah && item.number === state.practiceAyah)) renderAyahs();
 }
 function playPracticeErrorTone() {
   if (!$("practiceBeep").checked) return;
@@ -729,12 +730,12 @@ function applyPracticeTranscript(transcript, alternatives = []) {
     const wrong = state.practiceWords.filter(word => word.status === "wrong").length;
     const review = state.practiceWords.filter(word => word.status === "review").length;
     $("practiceStatus").textContent = "تمت مراجعة " + state.practiceIndex + " من " + state.practiceWords.length + " كلمة · مطابقة: " + correct + " · اختلاف محتمل: " + wrong + " · كلمات تحتاج مراجعة: " + review;
-    if (state.practiceIndex >= state.practiceWords.length) stopPractice("انتهى التسميع. راجع الكلمات المعلّمة؛ فقد يؤثر إسقاط كلمة أو دمجها في دقة المطابقة.");
+    if (state.practiceIndex >= state.practiceWords.length) { window.dispatchEvent(new CustomEvent("tajweed-practice-complete")); stopPractice("انتهى التسميع. راجع الكلمات المعلّمة؛ فقد يؤثر إسقاط كلمة أو دمجها في دقة المطابقة."); }
   }
 }
 const PRACTICE_SEGMENT_MS = 6500;
 
-const ASR_API_URL = String(window.TAJWEED_ASR_API_URL || "").replace(/\\/+$/, "");
+const ASR_API_URL = String(window.TAJWEED_ASR_API_URL || "").replace(/\/+$/, "");
 
 async function transcribePracticeSegment(session, blob) {
   const apiUrl = ASR_API_URL;
@@ -827,7 +828,36 @@ function stopPractice(message) {
   }
 }
 
-async function checkAsrAvailability() {\n  const badge = $("asrAvailability");\n  const button = $("startPractice");\n  if (!ASR_API_URL) {\n    badge.textContent = "محرك التسميع غير منشور";\n    button.disabled = true;\n    return false;\n  }\n  try {\n    const response = await fetch(ASR_API_URL + "/v1/health", { cache: "no-store" });\n    const health = await response.json();\n    const ready = response.ok && health.model_loaded === true;\n    badge.textContent = ready ? "محرك التسميع جاهز" : "المحرك لم يكتمل تحميله";\n    button.disabled = !ready;\n    return ready;\n  } catch {\n    badge.textContent = "تعذر الاتصال بمحرك التسميع";\n    button.disabled = true;\n    return false;\n  }\n}\n\nasync function startPractice() {
+async function checkAsrAvailability() {
+  const badge = $("asrAvailability");
+  const button = $("startPractice");
+  const setAvailability = ready => {
+    window.TAJWEED_ASR_AVAILABLE = ready;
+    window.dispatchEvent(new CustomEvent("tajweed-asr-availability", { detail: { ready } }));
+  };
+  if (!ASR_API_URL) {
+    if (badge) badge.textContent = "محرك التسميع غير منشور";
+    if (button) button.disabled = true;
+    setAvailability(false);
+    return false;
+  }
+  try {
+    const response = await fetch(ASR_API_URL + "/v1/health", { cache: "no-store" });
+    const health = await response.json();
+    const ready = response.ok && health.model_loaded === true;
+    if (badge) badge.textContent = ready ? "محرك التسميع جاهز" : "المحرك لم يكتمل تحميله";
+    if (button) button.disabled = !ready;
+    setAvailability(ready);
+    return ready;
+  } catch {
+    if (badge) badge.textContent = "تعذر الاتصال بمحرك التسميع";
+    if (button) button.disabled = true;
+    setAvailability(false);
+    return false;
+  }
+}
+
+async function startPractice() {
   if (!state.selected) { $("practiceStatus").textContent = "اختر سورة أولًا."; return; }
   if (!ASR_API_URL) {
     $("practiceStatus").textContent = "محرك التسميع الصوتي لم يُربط بعد. يمكنك استخدام إخفاء الآية والتدرّب عليها، ولن نعرض نتيجة صوتية وهمية.";
@@ -966,4 +996,13 @@ $("recitationAudio").addEventListener("pause", () => {
 });
 loadQuran();
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));
-\ncheckAsrAvailability();\n
+
+checkAsrAvailability();
+
+// Hooks used only by the wird page Web Speech fallback; the ASR path above is unchanged.
+window.TAJWEED_PRACTICE = {
+  applyTranscript: applyPracticeTranscript,
+  prepare: preparePracticeAyah,
+  normalize: normalizeArabicWord,
+  isComplete: () => state.practiceWords.length > 0 && state.practiceIndex >= state.practiceWords.length
+};

@@ -1,6 +1,6 @@
-const SHELL_CACHE = "tajweed-shell-v5";
+const SHELL_CACHE = "tajweed-shell-v6";
 const QURAN_CACHE = "tajweed-quran-data-v1";
-const SHELL_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg", "./wird.html", "./wird-session.js"];
+const SHELL_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg", "./wird.html", "./wird-session.js", "./wird-recitation.js"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(SHELL_CACHE).then(cache => cache.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
@@ -29,7 +29,7 @@ self.addEventListener("fetch", event => {
       }).catch(() => caches.match(fallback).then(cached => cached || caches.match("./index.html"))));
       return;
     }
-    event.respondWith(caches.match(request).then(cached => {
+    event.respondWith(caches.match(request, { ignoreSearch: true }).then(cached => {
       const network = fetch(request).then(response => {
         if (response.ok) caches.open(SHELL_CACHE).then(cache => cache.put(request, response.clone()));
         return response;

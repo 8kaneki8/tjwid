@@ -11,9 +11,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=19">
   <style>
-  body.wird-mode .sidebar,body.wird-mode .welcome-hero,body.wird-mode .progress-panel,body.wird-mode .practice-panel,body.wird-mode .about-section,body.wird-mode footer{display:none!important}
+  body.wird-mode .sidebar,body.wird-mode .welcome-hero,body.wird-mode .progress-panel,body.wird-mode .about-section,body.wird-mode footer{display:none!important}
   body.wird-mode .app-shell{display:block;min-height:100vh}body.wird-mode .app-main{width:100%;max-width:1280px;margin:auto}
   body.wird-mode .topbar{position:sticky;top:0;z-index:20}body.wird-mode .topbar-heading strong{font-size:16px}
   body.wird-mode .reader-section{padding-top:18px}body.wird-mode .reader-tools{display:none!important}
@@ -32,13 +32,13 @@ body.wird-mode #dailyWirdSession{position:relative}
 body.wird-mode #wirdProgressTrack{height:10px}
 body.wird-mode #dailyWirdSession button,body.wird-mode #dailyWirdSession a{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
 @media(max-width:640px){body.wird-mode .reader-footer{gap:7px}body.wird-mode .reader-footer #readerStatus{order:5;width:100%;text-align:center}body.wird-mode .page-jump{order:3}body.wird-mode #goToPage{order:4}body.wird-mode .reader-footer .secondary-button{flex:1}body.wird-mode .reading-content{padding:12px}body.wird-mode .mushaf-toolbar{gap:8px;flex-wrap:wrap}}
-  body.wird-mode .learning-section{display:block;margin:22px auto;max-width:1100px;padding:0 18px}body.wird-mode .recitation-panel{display:block!important}body.wird-mode .practice-panel{display:none!important}
+  body.wird-mode .learning-section{display:block;margin:22px auto;max-width:1100px;padding:0 18px}body.wird-mode .recitation-panel{display:block!important}body.wird-mode .practice-panel{display:block!important;margin-top:13px}
   #dailyWirdSession{margin:18px auto 8px;max-width:1100px;padding:18px 22px;border:1px solid var(--accent-border,#c9dcef);border-radius:18px;background:var(--surface,#fff);box-shadow:0 12px 30px rgba(20,60,100,.07)}
   #dailyWirdSession .wird-head{display:flex;align-items:center;justify-content:space-between;gap:12px}#dailyWirdSession h2{margin:0;font-size:20px;color:var(--accent-strong,#174b8a)}#dailyWirdSession p{margin:8px 0;color:var(--muted,#71819a);font-size:13px}
-  #wirdProgressTrack{height:8px;border-radius:20px;background:var(--line,#e2e8f0);overflow:hidden}#wirdProgressBar{display:block;width:0;height:100%;background:var(--accent,#205fa8);transition:width .2s}
+  #wirdProgressTrack{height:8px;border-radius:20px;background:var(--line,#e2e8f0);overflow:hidden}#wirdProgressBar{display:block;width:100%;height:100%;background:var(--accent,#205fa8);transform:scaleX(0);transform-origin:right;transition:transform .25s ease}
   #wirdProgressLabel{font-size:12px;color:var(--muted,#71819a);margin:8px 0 12px}#dailyWirdSession .wird-actions{display:flex;flex-wrap:wrap;gap:9px}
   #dailyWirdSession button,#dailyWirdSession a{border:0;border-radius:10px;padding:11px 17px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none}
-  #wirdResumeButton{background:var(--accent,#205fa8);color:white}#wirdFinishButton{background:#16845b;color:white}#wirdExitLink{background:var(--soft,#eef3f8);color:var(--ink,#243449)}
+  #wirdResumeButton{background:var(--accent,#205fa8);color:white}#wirdFinishButton{background:#16845b;color:white}#wirdRetryButton{background:var(--warning,#b7791f);color:white}#wirdExitLink{background:var(--soft,#eef3f8);color:var(--ink,#243449)}
   #dailyWirdSession button:disabled{opacity:.6;cursor:not-allowed}#wirdStatus{min-height:20px;margin-top:10px;font-size:12px;color:var(--accent-strong,#174b8a)}
   body.dark #dailyWirdSession{background:var(--surface);border-color:var(--line)}body.dark #wirdExitLink{background:var(--soft);color:var(--ink)}
   @media(max-width:640px){#dailyWirdSession{margin:12px 10px;padding:15px}#dailyWirdSession h2{font-size:17px}#dailyWirdSession .wird-actions>*{flex:1;text-align:center}}
@@ -91,7 +91,7 @@ body.wird-mode #dailyWirdSession button,body.wird-mode #dailyWirdSession a{min-h
         <section id="dailyWirdSession" aria-labelledby="wirdTitle">
           <div class="wird-head"><div><h2 id="wirdTitle">وردك اليوم من حياتي</h2><p id="wirdRangeLabel">جارٍ التحقق من نطاق الورد…</p></div><span aria-hidden="true" style="font-size:30px;color:var(--accent)">۞</span></div>
           <div id="wirdProgressTrack"><span id="wirdProgressBar"></span></div><p id="wirdProgressLabel">تقدم الورد سيظهر هنا.</p>
-          <div class="wird-actions"><button id="wirdResumeButton" type="button">استكمال الورد</button><button id="wirdFinishButton" type="button">أنهيت الورد</button><a id="wirdExitLink" href="https://8kaneki8.github.io/tnzim-alwkt/">الخروج دون إنهاء</a></div>
+          <div class="wird-actions"><button id="wirdResumeButton" type="button">استكمال الورد</button><button id="wirdFinishButton" type="button" disabled>أنهيت الورد</button><button id="wirdRetryButton" type="button" hidden>إعادة إرسال التأكيد</button><a id="wirdExitLink" href="https://8kaneki8.github.io/tnzim-alwkt/">الخروج دون إنهاء</a></div>
           <p id="wirdStatus" role="status" aria-live="polite">يمكنك القراءة والاستماع، ثم إنهاء الورد من هنا.</p>
         </section>
         <section class="welcome-hero" id="home" aria-labelledby="welcomeTitle">
@@ -212,22 +212,22 @@ body.wird-mode #dailyWirdSession button,body.wird-mode #dailyWirdSession a{min-h
             <div class="learning-heading">
               <span class="learning-icon practice-icon">◉</span>
               <div><span class="eyebrow">ثبّت حفظك</span><h3 id="practiceTitle">مساحة المراجعة</h3><p>درّب ذاكرتك آيةً بعد آية.</p></div>
-              <span class="coming-soon">التسميع الصوتي قيد التجهيز</span>
+              <span class="coming-soon" id="asrAvailability">التحقق من محرك التسميع</span>
             </div>
             <div class="practice-options">
               <label class="practice-check"><input id="hidePracticeAyah" type="checkbox"><span>إخفاء كلمات الآية</span></label>
               <label class="practice-check"><input id="practiceBeep" type="checkbox" checked><span>تنبيه صوتي عند الاختلاف</span></label>
             </div>
             <div class="practice-target" id="practiceTarget" aria-live="polite"><p>اختر سورة، ثم ابدأ مراجعة الآية الأولى.</p></div>
-            <p id="practiceLiveTranscript" class="practice-live" aria-live="polite">سيظهر هنا ما يلتقطه الميكروفون عند توفر محرك التسميع.</p>
+            <p id="practiceLiveTranscript" class="practice-live" aria-live="polite">سيظهر هنا النص الذي يتعرف عليه الميكروفون أثناء التلاوة.</p>
             <div class="practice-actions">
-              <button id="startPractice" class="audio-action primary-audio" type="button" disabled>التسميع الصوتي قريبًا</button>
-              <button id="stopPractice" class="audio-action" type="button" disabled hidden>إيقاف</button>
+              <button id="startPractice" class="audio-action primary-audio mic-button" type="button" disabled>ابدأ التسميع بالميكروفون</button>
+              <button id="stopPractice" class="audio-action mic-button" type="button" disabled hidden>إيقاف التسميع</button>
               <button id="resetPractice" class="audio-action" type="button">إعادة الآية</button>
               <button id="nextPracticeAyah" class="audio-action" type="button">الآية التالية</button>
             </div>
-            <p id="practiceStatus" class="practice-status" role="status">ميزة التسميع الصوتي قيد التجهيز. أدوات إخفاء الآية والمراجعة متاحة الآن.</p>
-            <small class="practice-disclaimer">قد يخطئ التعرّف الصوتي؛ ولا تمثل نتائجه حكمًا على صحة التجويد أو المخارج.</small>
+            <p id="practiceStatus" class="practice-status" role="status">اضغط آية في المصحف لتحديدها، ثم ابدأ التسميع بالميكروفون.</p>
+            <small class="practice-disclaimer">التعرف الصوتي مساعد قد يخطئ، ونتائجه ليست حكمًا على صحة التجويد أو المخارج، ولا نعرض نسبة دقة. لا نحفظ أو نرسل تسجيلات من عندنا؛ التعرف يتم عبر خدمة متصفحك.</small>
           </section>
         </section>
 
@@ -246,11 +246,12 @@ body.wird-mode #dailyWirdSession button,body.wird-mode #dailyWirdSession a{min-h
     const mode=q.get("mode")==="extra"?"extra":"daily";
     const s={mode,token:q.get("token")||"",planId:q.get("planId")||"",taskId:q.get("taskId")||"",date:q.get("date")||"",startSurah:Number(q.get("startSurah")||q.get("surah")),startAyah:Number(q.get("startAyah")||q.get("ayah")),endSurah:Number(q.get("endSurah")||q.get("end_surah")),endAyah:Number(q.get("endAyah")||q.get("end_ayah")),startPage:Number(q.get("startPage")),endPage:Number(q.get("endPage")),resumeSurah:Number(q.get("resumeSurah"))||null,resumeAyah:Number(q.get("resumeAyah"))||null,resumePage:Number(q.get("resumePage"))||null};
     const counts=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
-    const valid=/^[a-zA-Z0-9-]{12,100}$/.test(s.token)&&Number.isInteger(s.startSurah)&&s.startSurah>=1&&s.startSurah<=114&&Number.isInteger(s.startAyah)&&s.startAyah>=1&&s.startAyah<=counts[s.startSurah-1]&&Number.isInteger(s.endSurah)&&s.endSurah>=s.startSurah&&s.endSurah<=114&&Number.isInteger(s.endAyah)&&s.endAyah>=1&&s.endAyah<=counts[s.endSurah-1]&&(s.startSurah<s.endSurah||s.startAyah<=s.endAyah)&&Number.isInteger(s.startPage)&&s.startPage>=1&&s.startPage<=604&&Number.isInteger(s.endPage)&&s.endPage>=s.startPage&&s.endPage<=604&&(mode==="extra"||!!s.planId&&!!s.taskId&&/^\d{4}-\d{2}-\d{2}$/.test(s.date));
+    const valid=/^[a-zA-Z0-9-]{12,100}$/.test(s.token)&&Number.isInteger(s.startSurah)&&s.startSurah>=1&&s.startSurah<=114&&Number.isInteger(s.startAyah)&&s.startAyah>=1&&s.startAyah<=counts[s.startSurah-1]&&Number.isInteger(s.endSurah)&&s.endSurah>=s.startSurah&&s.endSurah<=114&&Number.isInteger(s.endAyah)&&s.endAyah>=1&&s.endAyah<=counts[s.endSurah-1]&&(s.startSurah<s.endSurah||s.startAyah<=s.endAyah)&&Number.isInteger(s.startPage)&&s.startPage>=1&&s.startPage<=604&&Number.isInteger(s.endPage)&&s.endPage>=s.startPage&&s.endPage<=604&&((mode==="extra"?!!s.planId:!!s.planId&&!!s.taskId)&&/^\d{4}-\d{2}-\d{2}$/.test(s.date));
     window.TAJWEED_WIRD_SESSION=valid?s:{invalid:true};
   })();
   </script>
-  <script src="app.js?v=17" defer></script>
-  <script src="wird-session.js?v=2" defer></script>
+  <script src="app.js?v=19" defer></script>
+  <script src="wird-session.js?v=3" defer></script>
+  <script src="wird-recitation.js?v=1" defer></script>
 </body>
 </html>

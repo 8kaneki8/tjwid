@@ -26,9 +26,36 @@ required_controls = [
     "dailyGoalText", "bookmarksSelect", "repeatSelect"
 ]
 assert all(f'id="{item}"' in html for item in required_controls)
-assert 'const ASR_API_URL = "";' in app, "Do not enable unconfigured audio recognition."
+assert 'const ASR_API_URL = String(window.TAJWEED_ASR_API_URL || "")' in app, "ASR stays unconfigured unless an endpoint is injected."
 assert "recordPageVisit(target)" in app
 assert "preserveRepeat: true" in app
 assert "api.quran.com/api/v4/" in app
 assert "tajweed-quran-data-v1" in worker
 print("Site integrity checks passed.")
+
+wird = Path("wird.html").read_text(encoding="utf-8")
+session_js = Path("wird-session.js").read_text(encoding="utf-8")
+recitation_js = Path("wird-recitation.js").read_text(encoding="utf-8")
+styles = Path("styles.css").read_text(encoding="utf-8")
+# Extra + daily completion contract with Hayati (both channels, ACK, pending, retry).
+for needle in [
+    "TAJWEED_EXTRA_WIRD_COMPLETE", "TAJWEED_WIRD_COMPLETE",
+    "hayati-extra-wird-completion-request", "hayati-wird-completion-request",
+    "tajweed-extra-wird-ack:", "tajweed-wird-ack:", "HAYATI_WIRD_ACK",
+    "tajweed-wird-pending:", "ACK_TIMEOUT_MS = 15000",
+]:
+    assert needle in session_js, f"wird-session.js missing {needle}"
+assert 'id="wirdRetryButton"' in wird
+assert "practice-panel{display:none" not in wird, "Practice/mic unit must be visible on the wird page."
+assert 'id="asrAvailability"' in wird
+# Web Speech fallback is wird-only, Arabic, and never records.
+assert "webkitSpeechRecognition" in recitation_js and 'lang = "ar-SA"' in recitation_js
+assert "MediaRecorder" not in recitation_js
+assert "wird-recitation.js" in wird and "wird-recitation.js" not in html
+# Unified tokens + cache version bump.
+for token in ["--primary:", "--secondary:", "--background:", "--elevated:",
+              "--text-primary:", "--text-secondary:", "--border:", "--success:",
+              "--warning:", "--error:", "--focus:", "--disabled:"]:
+    assert token in styles, f"styles.css missing {token}"
+assert "tajweed-shell-v6" in worker and "wird-recitation.js" in worker
+print("Wird contract checks passed.")
