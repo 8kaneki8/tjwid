@@ -11,7 +11,7 @@
   const state = {
     active: false, hidden: false, paused: false, errorPaused: false,
     currentPage: null, pages: [], wordsByPage: new Map(), revealed: 0,
-    recognition: null, starting: false, sessionStartedAt: 0, errors: 0, hints: 0
+    recognition: null, starting: false, sessionStartedAt: 0, errors: 0, hints: 0, restarts: 0, silences: 0
   };
 
   let lastReaderIdentity = "";
@@ -59,14 +59,16 @@
     };
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(all)); } catch {}
   };
-  const normalize = value => String(value || "")
-    .normalize("NFD")
-    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
-    .replace(/[ـ]/g, "")
-    .replace(/[ٱأإآ]/g, "ا")
-    .replace(/ى/g, "ي")
-    .replace(/[^\u0621-\u063A\u0641-\u064A0-9]/g, "")
-    .trim();
+  const normalize = value => window.WirdCore
+    ? window.WirdCore.normalizeWord(value)
+    : String(value || "")
+      .normalize("NFD")
+      .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
+      .replace(/[ـ]/g, "")
+      .replace(/[ٱأإآ]/g, "ا")
+      .replace(/ى/g, "ي")
+      .replace(/[^\u0621-\u063A\u0641-\u064A0-9]/g, "")
+      .trim();
 
   function scanReader() {
     const identity = ($("currentLocation")?.textContent || "").split("·")[0].trim();
@@ -176,6 +178,9 @@
       const current = state.recognition;
       state.recognition = null;
       current.onend = null;
+      current.onerror = null;
+      current.onresult = null;
+      current.onstart = null;
       try { current.stop(); } catch {}
     }
     $("memMicState").textContent = "الميكروفون متوقف";
@@ -201,54 +206,91 @@
       status("استمع إليك الآن. انطق الكلمات بالترتيب الطبيعي.");
     };
     recognition.onresult = event => {
+      state.restarts = 0;
+      state.silences = 0;
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i];
         if (!result.isFinal) continue;
+        if (!state.active || state.paused) break;
         const words = state.wordsByPage.get(state.currentPage) || [];
-        const alternatives = Array.from(result).map(item => ({
-          tokens: String(item.transcript || "").trim().split(/\s+/u).map(normalize).filter(Boolean),
-          confidence: Number(item.confidence) || 0
-        })).sort((a, b) => b.confidence - a.confidence);
-        const candidate = alternatives.find(item => item.tokens.length) || { tokens: [] };
-        for (const spoken of candidate.tokens) {
-          if (!state.active || state.paused) break;
-          const expected = words[state.revealed];
-          if (!expected) break;
-          const expectedText = normalize(expected.textContent);
-          if (spoken === expectedText) {
-            expected.classList.remove("memorization-error");
-            expected.classList.add("is-revealed");
-            expected.style.visibility = "visible";
-            state.revealed++;
-            saveProgress();
-            updateProgress();
-          } else if (state.revealed > 0 && spoken === normalize(words[state.revealed - 1]?.textContent)) {
-            continue;
-          } else {
-            handleMistake(expected, spoken);
-            break;
-          }
+        const alternatives = Array.from(result).map(item => item.transcript || "");
+        const expected = words.map(word => word.textContent);
+        const best = window.WirdCore
+          ? window.WirdCore.chooseAlternative(expected, alternatives, state.revealed)
+          : null;
+        if (!best) continue;
+        if (!best.result.matched.length && best.result.unmatched.length) {
+          const expectedWord = words[state.revealed];
+          if (expectedWord) handleMistake(expectedWord, best.result.unmatched[0]);
+          break;
         }
+        for (const index of best.result.matched) {
+          words[index]?.classList.remove("memorization-error");
+          words[index]?.classList.add("is-revealed");
+          if (words[index]) words[index].style.visibility = "visible";
+        }
+        for (const index of best.result.review) {
+          if (best.result.matched.includes(index)) continue;
+          words[index]?.classList.add("is-revealed", "memorization-error");
+          if (words[index]) words[index].style.visibility = "visible";
+          state.errors++;
+        }
+        state.revealed = Math.max(state.revealed, best.result.index);
+        saveProgress();
+        updateProgress();
+        if (state.revealed >= words.length) break;
       }
     };
     recognition.onerror = event => {
-      if (event.error === "no-speech" || event.error === "aborted") {
+      if (event.error === "no-speech") {
+        state.silences++;
         $("memMicState").textContent = "في انتظار الصوت";
+        if (state.silences >= 3) {
+          state.paused = true;
+          stopRecognition();
+          status("لم أسمع صوتًا منذ فترة. تحقق أن الميكروفون قريب وغير مكتوم، ثم اضغط استكمال.");
+          updateProgress();
+        } else {
+          status("لم أسمع صوتًا بعد. قرّب الميكروفون وسمّع بصوت واضح.");
+        }
         return;
       }
+      if (event.error === "aborted") return; /* onend decides about restart */
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
         state.paused = true;
         stopRecognition();
-        status("لم يُسمح باستخدام الميكروفون. اسمح للموقع بالوصول إليه من إعدادات المتصفح ثم اضغط استكمال.");
+        status("لم يُسمح باستخدام الميكروفون. اسمح للموقع بالوصول إليه من إعدادات المتصفح ثم اضغط استكمال، أو أكمل بالقراءة اليدوية.");
+      } else if (event.error === "audio-capture") {
+        state.paused = true;
+        stopRecognition();
+        status("لم نجد ميكروفونًا يعمل على هذا الجهاز. وصّل ميكروفونًا ثم اضغط استكمال، أو أكمل بالقراءة اليدوية.");
+      } else if (event.error === "network") {
+        state.paused = true;
+        stopRecognition();
+        status("انقطع اتصال خدمة التعرف الصوتي. تحقق من الإنترنت ثم اضغط استكمال لإعادة المحاولة.");
+      } else if (event.error === "language-not-supported") {
+        state.paused = true;
+        stopRecognition();
+        status("خدمة التعرف في متصفحك لا تدعم العربية حاليًا. أكمل بالقراءة اليدوية.");
       } else {
-        $("memMicState").textContent = "تعذر الاتصال بالصوت";
-        status("تعذر تشغيل التعرف الصوتي: " + event.error + ". يمكنك إعادة المحاولة.");
+        state.paused = true;
+        stopRecognition();
+        status("تعذر تشغيل التعرف الصوتي (" + event.error + "). اضغط استكمال لإعادة المحاولة.");
       }
+      updateProgress();
     };
     recognition.onend = () => {
       if (state.recognition !== recognition) return;
       state.recognition = null;
       if (state.active && !state.paused && state.revealed < (state.wordsByPage.get(state.currentPage) || []).length) {
+        state.restarts++;
+        if (state.restarts > 8) {
+          state.paused = true;
+          $("memMicState").textContent = "الميكروفون متوقف";
+          status("توقف التعرف الصوتي مرات متتالية. اضغط استكمال لإعادة المحاولة.");
+          updateProgress();
+          return;
+        }
         window.setTimeout(startRecognition, 250);
       } else {
         $("memMicState").textContent = state.revealed >= (state.wordsByPage.get(state.currentPage) || []).length ? "اكتملت الصفحة" : "الميكروفون متوقف";
@@ -397,6 +439,16 @@
   $("memNextPage").addEventListener("click", () => {
     const index = state.pages.indexOf(state.currentPage);
     if (index >= 0 && index < state.pages.length - 1) setPage(state.pages[index + 1]);
+  });
+
+  window.addEventListener("pagehide", stopRecognition);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && state.recognition) {
+      state.paused = true;
+      stopRecognition();
+      status("أوقفنا الميكروفون لأن الصفحة لم تعد ظاهرة. اضغط استكمال للمتابعة.");
+      updateProgress();
+    }
   });
 
   const observer = new MutationObserver(() => {

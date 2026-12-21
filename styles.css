@@ -490,3 +490,89 @@ body.wird-mode .reader-display-controls{position:relative;z-index:2}
 
 .page-number-marker{display:flex;align-items:center;justify-content:center;gap:12px;max-width:280px;margin:24px auto 16px;padding:6px 14px;border-block:1px solid color-mix(in srgb,var(--accent) 35%,#d8c9a7);color:var(--accent-strong);font-family:"IBM Plex Sans Arabic",sans-serif;font-size:12px;font-weight:700;line-height:1.5;break-inside:avoid}
 .page-number-marker:before,.page-number-marker:after{content:"";height:1px;flex:1;background:color-mix(in srgb,var(--accent) 24%,#d8c9a7)}
+
+/* ===== Unified design tokens (single source for index + wird pages) =====
+   --primary follows the selectable colour theme (--accent); every other
+   token is fixed per light/dark so meaning never changes with the theme. */
+:root{
+  --secondary:#5b7fa6;
+  --background:var(--reader-wash,#f3f7fc);
+  --surface:#ffffff;
+  --surface-muted:#eef3f9;
+  --elevated:#ffffff;
+  --text-primary:#14243b;
+  --text-secondary:#5c718b;
+  --border:#d7e2ef;
+  --success:#14713f;
+  --success-soft:#e2f3e7;
+  --success-ink:#0d5c31;
+  --warning:#8a5a00;
+  --warning-soft:#fdf0d3;
+  --warning-ink:#7a4e00;
+  --error:#b3261e;
+  --error-soft:#fbe9e7;
+  --focus:#1a73e8;
+  --disabled:#e6ebf2;
+  --on-primary:#ffffff;
+  /* Fixed tajweed rule colours (same meaning in every theme) */
+  --tajweed-madd:#c62828;
+  --tajweed-ghunnah:#0e7a5f;
+  --tajweed-ikhfa:#7b2d9e;
+  --tajweed-qalqalah:#1d5fc4;
+  --tajweed-iqlab:#c25e10;
+  --tajweed-silent:#71819a;
+}
+body.dark{
+  --secondary:#8fb0d4;
+  --background:#0d1521;
+  --surface:#111e30;
+  --surface-muted:#1a2c44;
+  --elevated:#16263c;
+  --text-primary:#eaf2ff;
+  --text-secondary:#a9bcd4;
+  --border:#2b405e;
+  --success:#5fd08a;
+  --success-soft:#123524;
+  --success-ink:#8fe3ae;
+  --warning:#f2c14e;
+  --warning-soft:#3a2d0d;
+  --warning-ink:#ffd97a;
+  --error:#ff9d94;
+  --error-soft:#3d1714;
+  --focus:#8fc4f4;
+  --disabled:#22344d;
+  --tajweed-madd:#ff8a80;
+  --tajweed-ghunnah:#4fd1a5;
+  --tajweed-ikhfa:#cf9bf0;
+  --tajweed-qalqalah:#82b4ff;
+  --tajweed-iqlab:#ffb26b;
+  --tajweed-silent:#93a5bb;
+}
+/* --primary must be defined on body, where the colour theme sets --accent,
+   otherwise it would freeze at the :root default. */
+body{--primary:var(--accent);--primary-strong:var(--accent-strong)}
+/* Tajweed colours now read from the fixed tokens in both modes. */
+.tajweed-word.ham_wasl,.tajweed-word.laam_shamsiyah,.tajweed-word.silent{color:var(--tajweed-silent)}
+.tajweed-word.madda_normal,.tajweed-word.madda_permissible,.tajweed-word.madda_necessary,
+.tajweed-word.madda_obligatory,.tajweed-word.madda_6{color:var(--tajweed-madd)}
+.tajweed-word.ghunnah,.tajweed-word.idgham_ghunnah,.tajweed-word.idgham_no_ghunnah,
+.tajweed-word.idgham_shafawi{color:var(--tajweed-ghunnah)}
+.tajweed-word.ikhafa,.tajweed-word.ikhafa_shafawi{color:var(--tajweed-ikhfa)}
+.tajweed-word.iqlab{color:var(--tajweed-iqlab)}
+.tajweed-word.qalaqah,.tajweed-word.qalqalah{color:var(--tajweed-qalqalah)}
+.legend-dot.madd{background:var(--tajweed-madd)}
+.legend-dot.ghunnah{background:var(--tajweed-ghunnah)}
+.legend-dot.ikhfa{background:var(--tajweed-ikhfa)}
+.legend-dot.qalqalah{background:var(--tajweed-qalqalah)}
+.legend-dot.iqlab{background:var(--tajweed-iqlab)}
+.legend-dot.silent{background:var(--tajweed-silent)}
+/* Shared interaction states */
+button,a,input,select,[tabindex]{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+button:disabled{cursor:not-allowed}
+@media(prefers-reduced-motion:no-preference){
+  button,.side-link,.primary-link{transition:background-color .18s ease,transform .18s ease,opacity .18s ease}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}

@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3">
-  <link rel="stylesheet" href="memorization.css?v=1">
+  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="memorization.css?v=2">
 </head>
 <body>
   <aside class="side-nav" aria-label="القائمة الجانبية">
@@ -49,7 +49,7 @@
         <label class="select-wrap"><span class="sr-only">اختر السورة</span><select id="surahSelect"><option value="">اختر السورة</option></select></label>
         <label class="select-wrap"><span class="sr-only">اختيار رسم المصحف</span><select id="scriptSelect" aria-label="اختيار رسم المصحف"><option value="uthmani">الرسم العثماني</option><option value="simple">الرسم المبسط</option></select></label>
       </div>
-      <div class="tajweed-tools" id="tajweed"><label class="tajweed-switch"><input id="tajweedToggle" type="checkbox"><span class="switch-track"></span><span>عرض المصحف الملوّن بأحكام التجويد</span></label><div id="tajweedLegend" class="tajweed-legend" hidden><span><i class="legend-dot madd"></i>المد</span><span><i class="legend-dot ghunnah"></i>الغنة والإدغام</span><span><i class="legend-dot ikhfa"></i>الإخفاء</span><span><i class="legend-dot qalqalah"></i>القلقلة</span><span><i class="legend-dot silent"></i>حروف لا تُنطق</span></div><p id="tajweedStatus" class="tajweed-status" aria-live="polite">يمكنك تفعيل ألوان أحكام التجويد أثناء القراءة.</p></div>
+      <div class="tajweed-tools" id="tajweed"><label class="tajweed-switch"><input id="tajweedToggle" type="checkbox"><span class="switch-track"></span><span>عرض المصحف الملوّن بأحكام التجويد</span></label><div id="tajweedLegend" class="tajweed-legend" hidden><span><i class="legend-dot madd"></i>المد</span><span><i class="legend-dot ghunnah"></i>الغنة والإدغام</span><span><i class="legend-dot ikhfa"></i>الإخفاء</span><span><i class="legend-dot qalqalah"></i>القلقلة</span><span><i class="legend-dot iqlab"></i>الإقلاب</span><span><i class="legend-dot silent"></i>حروف لا تُنطق</span></div><p id="tajweedStatus" class="tajweed-status" aria-live="polite">يمكنك تفعيل ألوان أحكام التجويد أثناء القراءة.</p></div>
       <section class="recitation-panel" id="recitation" aria-label="مشغل التلاوة">
         <div class="recitation-heading"><div><p class="eyebrow">استمع وتابع الآية</p><h3>التلاوة الصوتية</h3></div><label class="reciter-select"><span>القارئ</span><select id="reciterSelect" aria-label="اختيار الشيخ"><option value="Minshawy_Murattal_128kbps">محمد صديق المنشاوي</option><option value="Abdul_Basit_Murattal_192kbps">عبد الباسط عبد الصمد</option><option value="Alafasy_128kbps">مشاري العفاسي</option><option value="Husary_128kbps">محمود خليل الحصري</option></select></label></div>
         <div class="recitation-controls"><button id="prevAyahAudio" class="audio-action" type="button">السابق</button><button id="playSelectedAyah" class="audio-action primary-audio" type="button">تشغيل الآية</button><button id="nextAyahAudio" class="audio-action" type="button">التالي</button><span id="audioAyahStatus" class="audio-status" aria-live="polite">اختر آية أو ابدأ التلاوة من أول السورة.</span></div>
@@ -84,7 +84,8 @@
   </main>
   <footer><span>تجويد</span><span>اللهم اجعل القرآن ربيع قلوبنا</span><span>رواية حفص عن عاصم</span></footer>
   <script src="data/mushaf-page-starts.js?v=1"></script>
-  <script src="app.js?v=16" defer></script>
-  <script src="memorization.js?v=1" defer></script>
+  <script src="wird-core.js?v=1"></script>
+  <script src="app.js?v=17" defer></script>
+  <script src="memorization.js?v=2" defer></script>
 </body>
 </html>

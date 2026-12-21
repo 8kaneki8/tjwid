@@ -16,6 +16,7 @@ const SURAH_NAMES = [
 const EXPECTED_AYAHS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
 const paramsAtLoad = new URLSearchParams(window.location.search);
 const rawWird = {
+  mode: paramsAtLoad.get("mode") === "extra" ? "extra" : "plan",
   token: paramsAtLoad.get("token") || "",
   planId: paramsAtLoad.get("planId") || "",
   taskId: paramsAtLoad.get("taskId") || "",
@@ -27,7 +28,8 @@ const rawWird = {
   startPage: Number(paramsAtLoad.get("startPage")),
   endPage: Number(paramsAtLoad.get("endPage")),
   resumeSurah: Number(paramsAtLoad.get("resumeSurah")) || null,
-  resumeAyah: Number(paramsAtLoad.get("resumeAyah")) || null
+  resumeAyah: Number(paramsAtLoad.get("resumeAyah")) || null,
+  resumePage: Number(paramsAtLoad.get("resumePage")) || null
 };
 const validWird = /^[a-zA-Z0-9-]{12,100}$/.test(rawWird.token) &&
   Number.isInteger(rawWird.startSurah) && rawWird.startSurah >= 1 && rawWird.startSurah <= 114 &&
@@ -38,13 +40,30 @@ const validWird = /^[a-zA-Z0-9-]{12,100}$/.test(rawWird.token) &&
   (rawWird.startSurah < rawWird.endSurah || rawWird.startAyah <= rawWird.endAyah) &&
   Number.isInteger(rawWird.startPage) && rawWird.startPage >= 1 &&
   Number.isInteger(rawWird.endPage) && rawWird.endPage >= rawWird.startPage && rawWird.endPage <= 604 &&
-  /^\d{4}-\d{2}-\d{2}$/.test(rawWird.date) &&
+  (rawWird.mode === "extra" || (/^\d{4}-\d{2}-\d{2}$/.test(rawWird.date) &&
   !Number.isNaN(Date.parse(rawWird.date + "T00:00:00Z")) &&
   new Date(rawWird.date + "T00:00:00Z").toISOString().slice(0,10) === rawWird.date &&
-  rawWird.planId && rawWird.taskId;
-const state = { surahs: [], selected: null, query: "", script: "uthmani", tajweedEnabled: false, tajweedBySurah: new Map(), tajweedLoading: new Set(), reciter: "Minshawy_Murattal_128kbps", audioAyah: null, audioSurah: null, audioSources: [], audioSourceIndex: 0, wird: validWird ? rawWird : null, wirdCompleted: false, wirdPending: false };
+  rawWird.planId && rawWird.taskId));
+const state = { surahs: [], selected: null, query: "", script: "uthmani", tajweedEnabled: false, tajweedBySurah: new Map(), tajweedLoading: new Set(), reciter: "Minshawy_Murattal_128kbps", audioAyah: null, audioSurah: null, audioSources: [], audioSourceIndex: 0, wird: validWird ? rawWird : null, wirdCompleted: false, wirdPending: false, wirdPendingRecord: null };
 const $ = id => document.getElementById(id);
 const HAYATI_ORIGIN = "https://8kaneki8.github.io";
+function wirdKeys() {
+  if (window.WirdCore && state.wird) return window.WirdCore.keysFor(state.wird);
+  const extra = state.wird?.mode === "extra";
+  const token = state.wird?.token || "";
+  return {
+    progress: "tajweed-wird-progress:" + token,
+    pending: (extra ? "tajweed-extra-wird-pending:" : "tajweed-wird-pending:") + token,
+    ack: (extra ? "tajweed-extra-wird-ack:" : "tajweed-wird-ack:") + token,
+    completionRequest: extra ? "hayati-extra-wird-completion-request" : "hayati-wird-completion-request"
+  };
+}
+let wirdAckPollTimer = null, wirdAckTimeoutTimer = null;
+function clearWirdAckTimers() {
+  if (wirdAckPollTimer) clearInterval(wirdAckPollTimer);
+  if (wirdAckTimeoutTimer) clearTimeout(wirdAckTimeoutTimer);
+  wirdAckPollTimer = wirdAckTimeoutTimer = null;
+}
 function verseOrder(surah, ayah) {
   return EXPECTED_AYAHS.slice(0, surah - 1).reduce((sum, n) => sum + n, 0) + ayah;
 }
@@ -95,8 +114,9 @@ function saveWirdPosition(surah, ayah) {
 function reportWirdProgress(position) {
   if (!state.wird || !position || !inWird(position.surah,position.ayah)) return;
   const payload={
-    type:"TAJWEED_WIRD_PROGRESS",token:state.wird.token,planId:state.wird.planId,taskId:state.wird.taskId,
-    date:state.wird.date,startPage:state.wird.startPage,endPage:state.wird.endPage,
+    type:state.wird.mode==="extra"?"TAJWEED_EXTRA_WIRD_PROGRESS":"TAJWEED_WIRD_PROGRESS",token:state.wird.token,
+    ...(state.wird.mode==="extra"?{}:{planId:state.wird.planId,taskId:state.wird.taskId,date:state.wird.date}),
+    startPage:state.wird.startPage,endPage:state.wird.endPage,
     startSurah:state.wird.startSurah,startAyah:state.wird.startAyah,
     endSurah:state.wird.endSurah,endAyah:state.wird.endAyah,
     currentSurah:Number(position.surah),currentAyah:Number(position.ayah),updatedAt:Date.now()
@@ -118,7 +138,11 @@ function updateWirdProgress(surah, ayah) {
     pageForVerse(state.wird.startSurah,state.wird.startAyah) === state.wird.startPage &&
     pageForVerse(state.wird.endSurah,state.wird.endAyah) === state.wird.endPage;
   const reachedEnd = Number(surah) === state.wird.endSurah && Number(ayah) >= state.wird.endAyah;
-  if (finishButton && !state.wirdCompleted && !state.wirdPending) {
+  if (finishButton && !state.wirdCompleted && !state.wirdPending && state.wirdPendingRecord) {
+    finishButton.disabled = false;
+    finishButton.textContent = "إعادة إرسال تأكيد الإنهاء";
+    finishButton.title = "طلب الإكمال محفوظ كمعلّق؛ أعد إرساله إلى حياتي.";
+  } else if (finishButton && !state.wirdCompleted && !state.wirdPending) {
     finishButton.disabled = !reachedEnd || !pageMapMatches;
     finishButton.title = !pageMapMatches ? "تعذر التحقق من حدود صفحات المصحف؛ لن يتم تسجيل الإكمال." :
       reachedEnd ? "وصلت إلى نهاية الورد؛ يمكنك إنهاؤه الآن." : "أكمل قراءة الصفحات المحددة حتى آخر آية لتفعيل الإنهاء.";
@@ -143,13 +167,14 @@ function installWirdPanel() {
   const panel = document.createElement("section");
   panel.id = "wirdSessionPanel";
   panel.className = "wird-session-panel";
-  panel.innerHTML = '<div class="wird-session-top"><div><strong>وردك من حياتي</strong><p id="wirdRangeLabel"></p></div><span class="wird-session-mark">۞</span></div><div class="wird-progress-track"><span id="wirdProgressBar"></span></div><p id="wirdProgressLabel" aria-live="polite"></p><div class="wird-session-actions"><button type="button" id="wirdResumeButton">متابعة القراءة</button><button type="button" id="wirdFinishButton" disabled title="أكمل قراءة الصفحات المحددة حتى آخر آية لتفعيل الإنهاء.">إنهاء الورد</button><a href="https://8kaneki8.github.io/tnzim-alwkt/" id="wirdExitLink">الخروج دون إنهاء</a></div><p id="wirdFinishStatus" role="status" aria-live="polite"></p>';
+  panel.innerHTML = '<div class="wird-session-top"><div><strong>' + (state.wird.mode === "extra" ? "وردك الإضافي من حياتي" : "وردك من حياتي") + '</strong><p id="wirdRangeLabel"></p></div><span class="wird-session-mark">۞</span></div><div class="wird-progress-track"><span id="wirdProgressBar"></span></div><p id="wirdProgressLabel" aria-live="polite"></p><div class="wird-session-actions"><button type="button" id="wirdResumeButton">متابعة القراءة</button><button type="button" id="wirdFinishButton" disabled title="أكمل قراءة الصفحات المحددة حتى آخر آية لتفعيل الإنهاء.">إنهاء الورد</button><a href="https://8kaneki8.github.io/tnzim-alwkt/" id="wirdExitLink">الخروج دون إنهاء</a></div><p id="wirdFinishStatus" role="status" aria-live="polite"></p>';
   insertionPoint.insertAdjacentElement(heading ? "afterend" : "beforebegin",panel);
   document.body.classList.add("wird-mode");
   document.getElementById("wirdRangeLabel").textContent = "الصفحات "+state.wird.startPage+" – "+state.wird.endPage+" · من "+SURAH_NAMES[state.wird.startSurah-1]+" آية "+state.wird.startAyah+" إلى "+SURAH_NAMES[state.wird.endSurah-1]+" آية "+state.wird.endAyah;
   document.getElementById("wirdResumeButton").addEventListener("click",resumeWird);
   document.getElementById("wirdFinishButton").addEventListener("click",finishWird);
   updateWirdProgress(state.wird.startSurah,state.wird.startAyah);
+  restoreWirdPending();
 }
 function resumeWird() {
   if (!state.wird) return;
@@ -159,8 +184,82 @@ function resumeWird() {
   saveWirdPosition(pos.surah,pos.ayah);
   document.getElementById("wirdFinishStatus").textContent="يمكنك متابعة القراءة من آخر موضع محفوظ.";
 }
+function readWirdPending() {
+  try {
+    const pending = JSON.parse(localStorage.getItem(wirdKeys().pending) || "null");
+    if (pending && pending.payload && pending.payload.token === state.wird.token) return pending;
+  } catch {}
+  return null;
+}
+function clearWirdPending() {
+  state.wirdPendingRecord = null;
+  try { localStorage.removeItem(wirdKeys().pending); } catch {}
+  try {
+    const request = JSON.parse(localStorage.getItem(wirdKeys().completionRequest) || "null");
+    if (request && request.token === state.wird.token) localStorage.removeItem(wirdKeys().completionRequest);
+  } catch {}
+}
+function checkStoredWirdAck() {
+  try {
+    const ack = JSON.parse(localStorage.getItem(wirdKeys().ack) || "null");
+    if (ack && ack.type === "HAYATI_WIRD_ACK" && ack.token === state.wird.token) {
+      applyWirdAck(ack);
+      return true;
+    }
+  } catch {}
+  return false;
+}
+function restoreWirdPending() {
+  if (!state.wird) return;
+  state.wirdPendingRecord = readWirdPending();
+  if (!state.wirdPendingRecord) return;
+  if (checkStoredWirdAck()) return;
+  document.getElementById("wirdFinishStatus").textContent =
+    "وجدنا تأكيد إكمال معلّقًا من جلسة سابقة؛ نعيد إرساله إلى حياتي الآن…";
+  sendWirdCompletion();
+}
+function sendWirdCompletion() {
+  if (!state.wird || state.wirdCompleted || state.wirdPending) return;
+  const payload = state.wirdPendingRecord ? state.wirdPendingRecord.payload : {
+    type:state.wird.mode==="extra"?"TAJWEED_EXTRA_WIRD_COMPLETE":"TAJWEED_WIRD_COMPLETE",
+    token:state.wird.token,
+    ...(state.wird.mode==="extra"?{}:{planId:state.wird.planId,taskId:state.wird.taskId,date:state.wird.date}),
+    startPage:state.wird.startPage,endPage:state.wird.endPage,
+    startSurah:state.wird.startSurah,startAyah:state.wird.startAyah,
+    endSurah:state.wird.endSurah,endAyah:state.wird.endAyah,
+    completedAt:Date.now()
+  };
+  const attempts = (state.wirdPendingRecord ? state.wirdPendingRecord.attempts : 0) + 1;
+  state.wirdPendingRecord = { payload, attempts, sentAt: Date.now() };
+  try { localStorage.setItem(wirdKeys().pending, JSON.stringify(state.wirdPendingRecord)); } catch {}
+  try { localStorage.setItem(wirdKeys().completionRequest, JSON.stringify(payload)); } catch {}
+  state.wirdPending = true;
+  const finishButton = document.getElementById("wirdFinishButton");
+  if (finishButton) { finishButton.disabled = true; finishButton.textContent = "جارٍ انتظار تأكيد حياتي…"; }
+  document.getElementById("wirdFinishStatus").textContent = "جارٍ إرسال تأكيد الإكمال إلى حياتي وانتظار رده…";
+  try {
+    if (window.opener && !window.opener.closed) window.opener.postMessage(payload, HAYATI_ORIGIN);
+    else throw new Error("Hayati opener is unavailable");
+  } catch (error) {
+    /* No opener: the same-origin localStorage completion request written
+       above is the delivery path; Hayati dedupes by token and ACKs back. */
+  }
+  clearWirdAckTimers();
+  if (checkStoredWirdAck()) return;
+  wirdAckPollTimer = setInterval(checkStoredWirdAck, 800);
+  wirdAckTimeoutTimer = setTimeout(() => {
+    clearWirdAckTimers();
+    if (state.wirdCompleted) return;
+    state.wirdPending = false;
+    const button = document.getElementById("wirdFinishButton");
+    if (button) { button.disabled = false; button.textContent = "إعادة إرسال تأكيد الإنهاء"; }
+    document.getElementById("wirdFinishStatus").textContent =
+      "لم يصل تأكيد حياتي بعد. إكمالك محفوظ كطلب معلّق على هذا الجهاز؛ افتح حياتي ثم اضغط «إعادة إرسال تأكيد الإنهاء» — لن يتكرر التسجيل لأن الطلب يحمل نفس الرمز.";
+  }, 15000);
+}
 function finishWird() {
   if (!state.wird || state.wirdCompleted || state.wirdPending) return;
+  if (state.wirdPendingRecord) { sendWirdCompletion(); return; }
   const saved = savedWirdPosition();
   const pageMapMatches = MUSHAF_PAGE_MAP_VALID &&
     pageForVerse(state.wird.startSurah,state.wird.startAyah) === state.wird.startPage &&
@@ -175,40 +274,28 @@ function finishWird() {
     return;
   }
   if (!confirm("هل انتهيت من قراءة صفحات وردك المحددة؟")) return;
-  state.wirdPending=true;
-  document.getElementById("wirdFinishButton").disabled=true;
-  document.getElementById("wirdFinishStatus").textContent="جارٍ إرسال تأكيد الإكمال إلى حياتي…";
-  const payload={
-    type:"TAJWEED_WIRD_COMPLETE",token:state.wird.token,planId:state.wird.planId,taskId:state.wird.taskId,
-    date:state.wird.date,startPage:state.wird.startPage,endPage:state.wird.endPage,
-    startSurah:state.wird.startSurah,startAyah:state.wird.startAyah,
-    endSurah:state.wird.endSurah,endAyah:state.wird.endAyah
-  };
-  try{
-    if(window.opener&&!window.opener.closed) window.opener.postMessage(payload,HAYATI_ORIGIN);
-    else throw new Error("Hayati opener is unavailable");
-  }catch(error){
-    state.wirdPending=false;
-    document.getElementById("wirdFinishButton").disabled=false;
-    document.getElementById("wirdFinishStatus").textContent="لا يمكن تأكيد الإنجاز لأن نافذة حياتي الأصلية غير متصلة. افتح الورد من زر حياتي ثم أعد المحاولة.";
-  }
+  sendWirdCompletion();
 }
 function applyWirdAck(data) {
-  if(!data||data.type!=="HAYATI_WIRD_ACK"||data.token!==state.wird?.token)return;
+  if(!data||data.type!=="HAYATI_WIRD_ACK"||data.token!==state.wird?.token||state.wirdCompleted)return;
+  clearWirdAckTimers();
   state.wirdPending=false;
   const status=document.getElementById("wirdFinishStatus");
   const button=document.getElementById("wirdFinishButton");
   if(data.ok){
     state.wirdCompleted=true;
-    if(status)status.textContent="ما شاء الله، أتممت وردك القرآني اليوم وتم تسجيله في حياتي بنجاح.";
+    clearWirdPending();
+    if(status)status.textContent=state.wird.mode==="extra"
+      ?"ما شاء الله، أتممت وردك الإضافي وتم تسجيله في حياتي بنجاح."
+      :"ما شاء الله، أتممت وردك القرآني اليوم وتم تسجيله في حياتي بنجاح.";
     if(button){button.textContent="✓ تم إنهاء الورد";button.disabled=true;}
     document.getElementById("wirdResumeButton").disabled=true;
     const exit=document.getElementById("wirdExitLink");if(exit)exit.textContent="جارٍ الرجوع إلى حياتي…";
-    document.getElementById("wirdResumeButton").disabled=true;
     window.setTimeout(()=>{ window.location.assign("https://8kaneki8.github.io/tnzim-alwkt/"); },900);
   }else{
+    clearWirdPending();
     if(status)status.textContent=data.message||"تعذر حفظ الإكمال في حياتي. حاول مرة أخرى.";
-    if(button)button.disabled=false;
+    if(button){button.textContent="إنهاء الورد";button.disabled=false;}
   }
 }
 
@@ -217,7 +304,7 @@ window.addEventListener("message",event=>{
   applyWirdAck(event.data);
 });
 window.addEventListener("storage",event=>{
-  if(!state.wird||event.key!=="tajweed-wird-ack:"+state.wird.token||!event.newValue)return;
+  if(!state.wird||event.key!==wirdKeys().ack||!event.newValue)return;
   try{applyWirdAck(JSON.parse(event.newValue))}catch{}
 });
 let progressScrollQueued=false,lastVisibleWirdKey="";

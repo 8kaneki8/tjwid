@@ -27,3 +27,14 @@
 body.dark .memorization-toolbar{background:#111e30;border-color:#2b405e}
 body.dark .memorization-actions button,body.dark .memorization-page-nav button{background:#152842;color:#b8d7fb;border-color:#314d70}
 body.dark .memorization-actions button:first-child{background:var(--accent);color:#fff}
+
+/* Token-based states (unified with wird page) */
+.memorization-actions button:hover:not(:disabled),
+.memorization-page-nav button:hover:not(:disabled){background:var(--surface-muted,var(--soft))}
+.memorization-actions button:active:not(:disabled){transform:scale(.98)}
+.memorization-actions button:disabled,.memorization-page-nav button:disabled{
+  background:var(--disabled);color:var(--text-secondary);opacity:.7}
+.memorization-mic-state{background:var(--surface-muted,var(--soft));color:var(--primary)}
+.memorization-status{color:var(--primary)}
+.memorization-word.is-revealed{background:var(--success-soft);border-radius:5px}
+@media(prefers-reduced-motion:reduce){.memorization-actions button{transition:none}}

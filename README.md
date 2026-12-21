@@ -38,3 +38,31 @@
 
 ## فحوصات آلية
 يعمل GitHub Actions على تشغيل فحوصات النص القرآني وبنية القارئ وفهرس الصفحات وفحص صياغة JavaScript عند كل تحديث للفرع الرئيسي أو طلب دمج.
+
+## صفحة الورد `wird.html` وعقد التكامل مع حياتي
+
+يفتح حياتي الورد اليومي على `wird.html?surah&ayah&startSurah&startAyah&endSurah&endAyah&startPage&endPage&planId&taskId&date&token&openAtStart=1`
+(واختياريًا `resumeSurah&resumeAyah&resumePage`)، والورد الإضافي على نفس الصفحة مع `mode=extra` وبدون `planId/taskId/date`.
+تعرض الصفحة آيات النطاق فقط، وتحفظ التقدم في `localStorage` بالمفتاح `tajweed-wird-progress:<token>`،
+وترسل `TAJWEED_WIRD_PROGRESS` (أو `TAJWEED_EXTRA_WIRD_PROGRESS` للإضافي) إلى النافذة الفاتحة.
+لا يُفعَّل زر الإنهاء بمجرد فتح الصفحة أو تحديثها؛ يلزم الوصول فعليًا لآخر آية بتفاعل المستخدم
+(تنقل/نقر/تمرير/تسميع) ومطابقة حدود الصفحات لفهرس المصحف.
+
+عند تأكيد الإنهاء تُرسل الصفحة مرة واحدة `TAJWEED_WIRD_COMPLETE`
+(أو `TAJWEED_EXTRA_WIRD_COMPLETE` مع `token/startPage/endPage/startSurah/startAyah/endSurah/endAyah`)
+عبر `postMessage` إلى `https://8kaneki8.github.io`، وتكتب الطلب نفسه في `localStorage`
+بالمفتاح `hayati-wird-completion-request` (أو `hayati-extra-wird-completion-request` للإضافي)
+كمسار بديل عند غياب النافذة الفاتحة، وتحفظ نسخة معلّقة بالمفتاح
+`tajweed-wird-pending:<token>` (أو `tajweed-extra-wird-pending:<token>`).
+على حياتي أن يعالج الطلب مرة واحدة لكل `token` (إزالة ازدواج) ثم يرد بالتأكيد
+`{type:"HAYATI_WIRD_ACK", token, ok}` عبر `postMessage` و/أو كتابته في `localStorage`
+بالمفتاح `tajweed-wird-ack:<token>` (أو `tajweed-extra-wird-ack:<token>` للإضافي).
+لا تعتبر الصفحة الإكمال ناجحًا قبل وصول التأكيد؛ عند انتهاء مهلة 15 ثانية يبقى الطلب معلّقًا
+مع زر إعادة إرسال بنفس الرمز دون ازدواج، ويُستعاد تلقائيًا عند إعادة فتح الرابط.
+
+في وضع التسميع تستخدم الصفحة Web Speech API (`ar-SA`) داخل صفحة الورد نفسها:
+الكلمات المطابقة تتلون بالأخضر والتي تحتاج مراجعة بالأصفر، مع تطبيع للتشكيل والهمزات
+والألف المقصورة ورسم المصحف (مثل الصلوٰة/الصلاة) وبسملة اختيارية عند بدايات السور.
+لا يُحفظ أي تسجيل صوتي؛ التعرف يعتمد على خدمة المتصفح وقد يخطئ، وليس حكمًا على التجويد.
+
+فحوصات الورد: `npm run validate:wird` (بنية الصفحة + اختبارات وحدة للمنطق + اختبار دخان runtime بميك وهمي).

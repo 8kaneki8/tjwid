@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#205fa8">
+  <meta name="description" content="تجويد — صفحة الورد اليومي من حياتي: قراءة وتسميع صوتي داخل نطاق الورد.">
+  <title>وردك اليوم | تجويد</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="wird.css?v=1">
+</head>
+<body class="wird-page">
+  <header class="topbar wird-topbar">
+    <a class="brand" href="index.html" aria-label="تجويد - الرئيسية"><span class="brand-mark">ت</span><span>تجويد<small>رفيق تلاوتك</small></span></a>
+    <div class="appearance-controls">
+      <label class="color-theme-control"><span class="sr-only">لون الموقع</span>
+        <select id="colorThemeSelect" aria-label="اختيار لون الموقع">
+          <option value="green">أخضر</option><option value="blue" selected>أزرق</option>
+          <option value="red">أحمر</option><option value="yellow">أصفر</option>
+        </select></label>
+      <button class="icon-button" id="themeToggle" type="button" aria-label="تبديل المظهر" title="تبديل المظهر">◐</button>
+    </div>
+  </header>
+
+  <main class="wird-main">
+    <section id="wirdError" class="wird-card wird-error" role="alert" hidden>
+      <h1>تعذر فتح جلسة الورد</h1>
+      <p id="wirdErrorText">بيانات رابط الورد غير مكتملة أو غير صحيحة، لذلك لن نعرض زر إنهاء قد يسجل إنجازًا غير موثوق. ارجع إلى حياتي وافتح الورد من هناك.</p>
+      <div class="wird-actions">
+        <a class="wird-btn wird-btn-primary" href="https://8kaneki8.github.io/tnzim-alwkt/">العودة إلى حياتي</a>
+        <a class="wird-btn" href="index.html">فتح المصحف</a>
+      </div>
+    </section>
+
+    <div id="wirdApp" hidden>
+      <section class="wird-card wird-summary" aria-labelledby="wirdTitle">
+        <div class="wird-summary-head">
+          <div>
+            <p class="eyebrow" id="wirdKind">وردك من حياتي</p>
+            <h1 id="wirdTitle">وردك اليوم</h1>
+            <p id="wirdRangeLabel" class="wird-range"></p>
+            <p id="wirdMetaLabel" class="wird-meta"></p>
+          </div>
+          <span class="wird-session-mark" aria-hidden="true">۞</span>
+        </div>
+        <div class="wird-progress-track" role="progressbar" aria-label="تقدم الورد" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="wirdProgressTrack">
+          <span id="wirdProgressBar"></span>
+        </div>
+        <p id="wirdProgressLabel" aria-live="polite"></p>
+        <div class="wird-mode-switch" role="group" aria-label="طريقة إتمام الورد">
+          <button type="button" id="modeRead" class="wird-mode-btn is-selected" aria-pressed="true">قراءة</button>
+          <button type="button" id="modeRecite" class="wird-mode-btn" aria-pressed="false">تسميع بالميكروفون</button>
+        </div>
+        <div class="wird-actions">
+          <button type="button" id="wirdResumeButton" class="wird-btn">متابعة من آخر موضع</button>
+          <button type="button" id="wirdFinishButton" class="wird-btn wird-btn-primary" disabled>إنهاء الورد</button>
+          <a class="wird-btn wird-btn-ghost" id="wirdExitLink" href="https://8kaneki8.github.io/tnzim-alwkt/">الخروج دون إنهاء</a>
+        </div>
+        <p id="wirdFinishStatus" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="micPanel" class="wird-card mic-panel" aria-labelledby="micTitle" hidden>
+        <div class="mic-head">
+          <div>
+            <h2 id="micTitle">التسميع الصوتي</h2>
+            <p class="mic-note">سمّع الآيات المعروضة بالترتيب. الكلمة المطابقة تتلون بالأخضر، والتي تحتاج مراجعة بالأصفر. التعرف الصوتي مساعد قد يخطئ في السماع، وليس حكمًا على صحة تلاوتك أو تجويدك.</p>
+          </div>
+          <span id="micState" class="mic-state" data-state="idle">الميكروفون متوقف</span>
+        </div>
+        <div class="mic-controls">
+          <button type="button" id="micToggle" class="wird-btn wird-btn-primary mic-toggle" aria-pressed="false">
+            <span class="mic-dot" aria-hidden="true"></span><span id="micToggleLabel">بدء التسميع</span>
+          </button>
+          <button type="button" id="micSkipWord" class="wird-btn" disabled>تخطي الكلمة الحالية</button>
+          <button type="button" id="micReset" class="wird-btn" disabled>إعادة التسميع من البداية</button>
+          <label class="mic-hide-toggle"><input type="checkbox" id="micHideWords"> إخفاء الكلمات التي لم تُسمَّع بعد</label>
+        </div>
+        <div class="mic-meter" aria-hidden="true"><span id="micLevel"></span></div>
+        <p id="micStatus" class="mic-status" role="status" aria-live="polite">اضغط «بدء التسميع» واسمح باستخدام الميكروفون عند طلب المتصفح.</p>
+        <p id="micTranscript" class="mic-transcript" aria-live="polite"></p>
+        <p class="mic-note">لا نحفظ أي تسجيل صوتي ولا نرسله إلى خوادمنا. التعرف يعتمد على خدمة متصفحك (Web Speech API) وقد تُعالج الصوت خارج جهازك بحسب المتصفح. إن تعذر الميكروفون، أكمل بالقراءة اليدوية من وضع «قراءة».</p>
+        <div class="mic-legend" aria-label="دليل حالات الكلمات">
+          <span><i class="word-chip chip-matched"></i>مطابقة</span>
+          <span><i class="word-chip chip-review"></i>تحتاج مراجعة</span>
+          <span><i class="word-chip chip-current"></i>الكلمة الحالية</span>
+        </div>
+      </section>
+
+      <section class="wird-card tajweed-tools wird-tajweed" aria-label="ألوان أحكام التجويد">
+        <label class="tajweed-switch"><input id="tajweedToggle" type="checkbox"><span class="switch-track"></span><span>ألوان أحكام التجويد</span></label>
+        <div id="tajweedLegend" class="tajweed-legend" hidden>
+          <span><i class="legend-dot madd"></i>المد</span>
+          <span><i class="legend-dot ghunnah"></i>الغنة والإدغام</span>
+          <span><i class="legend-dot ikhfa"></i>الإخفاء</span>
+          <span><i class="legend-dot qalqalah"></i>القلقلة</span>
+          <span><i class="legend-dot iqlab"></i>الإقلاب</span>
+          <span><i class="legend-dot silent"></i>حروف لا تُنطق</span>
+        </div>
+        <p id="tajweedStatus" class="tajweed-status" aria-live="polite">الألوان ثابتة في الوضعين الفاتح والداكن، وتُعرض فقط بعد مطابقة النص حرفيًا مع مصدره.</p>
+      </section>
+
+      <article class="mushaf-panel wird-mushaf" aria-label="آيات الورد">
+        <div class="mushaf-top">
+          <span class="page-label" id="currentLocation">الورد</span>
+          <span class="mushaf-edition">رسم عثماني · حفص</span>
+        </div>
+        <div id="readingContent" class="reading-content" aria-live="off">
+          <div class="loading-state"><div class="loading-symbol">۞</div><h3>القرآن الكريم</h3><p>جارٍ تجهيز آيات وردك من مصدر النص الموثق…</p></div>
+        </div>
+        <div class="reader-footer wird-nav">
+          <button id="prevAyah" class="secondary-button" type="button">الآية السابقة</button>
+          <span id="readerStatus">بانتظار بيانات المصحف</span>
+          <button id="nextAyah" class="secondary-button" type="button">الآية التالية</button>
+        </div>
+      </article>
+    </div>
+  </main>
+  <footer><span>تجويد</span><span>اللهم اجعل القرآن ربيع قلوبنا</span><span>رواية حفص عن عاصم</span></footer>
+
+  <script src="data/mushaf-page-starts.js?v=1"></script>
+  <script src="wird-core.js?v=1"></script>
+  <script src="wird.js?v=1" defer></script>
+</body>
+</html>
