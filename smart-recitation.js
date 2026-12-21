@@ -191,6 +191,13 @@
   let lastResultAt = 0, lastFinalKey = "", lastFinalAt = 0, lastFeedAt = 0;
   let pauses = [], lastPosition = null, navigating = false;
   let reviewQueue = [], listenQueue = [];
+  // Streaming performance / anti-lag state: latest interim wins, finals are
+  // deduplicated by result id, provisional position jumps ahead of finals.
+  let resultSeq = 0, interimSeq = 0, interimRaf = 0, graceTimer = 0;
+  const seenFinalIds = new Set();
+  const metrics = { interimProcessed: 0, interimDropped: 0, finalsDeduped: 0,
+    provisionalJumps: 0, matchMsTotal: 0, matchCount: 0, graceHeld: 0 };
+  window.__tajweedMetrics = metrics;
   const pageCache = new Map();
 
   function setStatus(text) { els.status.textContent = text; }
@@ -293,6 +300,22 @@
     if (pos && state.located) {
       const key = pos.surah + ":" + pos.ayah + ":" + pos.wordIndex;
       if (!states[key]) states[key] = "current";
+    }
+    // Grace period: a review/omitted mark is not shown until 1.2s after the
+    // note, so late-arriving context can correct it first (no false alarms).
+    if (!final && Array.isArray(state.notes)) {
+      const now = Date.now();
+      let held = false;
+      for (const note of state.notes) {
+        if (!note || note.at == null || now - note.at >= 1200) continue;
+        const k = note.surah + ":" + note.ayah + ":" + (note.wordIndex || 0);
+        if (states[k] === "review" || states[k] === "omitted") { delete states[k]; held = true; }
+      }
+      if (held) {
+        metrics.graceHeld++;
+        clearTimeout(graceTimer);
+        graceTimer = setTimeout(() => applyState(trackerState(), false), 1250);
+      }
     }
     // Quiet teacher: no review/omitted alarms while reading; reveal at finish.
     if (mode === "teacher" && !final) {
@@ -428,6 +451,32 @@
     catch { try { tracker.feed(words); } catch {} }
     applyState(trackerState(), false);
   }
+  function provisionalFromInterim(transcript) {
+    const c = core();
+    if (!c || !index || typeof c.provisionalPosition !== "function") return;
+    const state = trackerState();
+    const from = state && normPos(state.position);
+    const t0 = performance.now();
+    let found = null;
+    try { found = c.provisionalPosition(index, from, tokenize(transcript)); } catch {}
+    metrics.matchMsTotal += performance.now() - t0; metrics.matchCount++;
+    if (!found || !found.position) return;
+    const pos = normPos(found.position);
+    if (!pos) return;
+    // Only jump forward (or locate initially); never oscillate backwards.
+    if (from && index.globalIndexOf) {
+      const a = index.globalIndexOf(from.surah, from.ayah, from.wordIndex || 0);
+      const b = index.globalIndexOf(pos.surah, pos.ayah, pos.wordIndex || 0);
+      if (b <= a) return;
+    }
+    metrics.provisionalJumps++;
+    const states = { ...(state && state.wordStates ? state.wordStates : {}) };
+    states[pos.surah + ":" + pos.ayah + ":" + pos.wordIndex] = "current";
+    if (typeof window.TAJWEED_APPLY_WORD_STATES === "function") window.TAJWEED_APPLY_WORD_STATES(states);
+    els.position.textContent = "موضعك الآن: " + posLabel(pos);
+    lastPosition = pos;
+    if (running && !paused && !navigating) goToPosition(pos, false);
+  }
   function handleResult(event) {
     restarts = 0;
     let interim = "";
@@ -435,6 +484,10 @@
       const result = event.results[i];
       const transcript = result[0] ? result[0].transcript : "";
       if (!result.isFinal) { interim += transcript; continue; }
+      const resultId = (event.timeStamp || 0) + ":" + i + ":" + transcript.trim();
+      if (seenFinalIds.has(resultId)) { metrics.finalsDeduped++; continue; }
+      seenFinalIds.add(resultId);
+      if (seenFinalIds.size > 500) seenFinalIds.clear();
       lastResultAt = Date.now();
       const alternatives = [];
       for (let a = 1; a < result.length; a++) alternatives.push(result[a].transcript);
@@ -444,6 +497,16 @@
     if (interim.trim()) {
       lastResultAt = Date.now();
       els.interim.textContent = "أسمعك الآن: " + interim.trim();
+      // Latest interim wins: coalesce bursts into one animation frame and
+      // drop stale queued work instead of processing results in a queue.
+      const seq = ++interimSeq;
+      if (interimRaf) { cancelAnimationFrame(interimRaf); metrics.interimDropped++; }
+      interimRaf = requestAnimationFrame(() => {
+        interimRaf = 0;
+        if (seq !== interimSeq || !running || paused) return;
+        metrics.interimProcessed++;
+        provisionalFromInterim(interim);
+      });
     }
   }
   function handleError(event) {
