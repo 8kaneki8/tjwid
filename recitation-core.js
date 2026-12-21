@@ -524,7 +524,7 @@
     var wordStates = {};          // "s:a:w" -> correct|current|review|omitted
     var notes = [];
     var spokenWords = [];
-    var stats = { correct: 0, review: 0, omitted: 0, added: 0,
+    var stats = { correct: 0, likely: 0, review: 0, omitted: 0, added: 0,
                   repeated: 0, substituted: 0, pauses: 0 };
     var startedAt = opts.startedAt != null ? opts.startedAt : null;
     var lastWordAt = null;
@@ -532,6 +532,17 @@
     var partialWords = [];
     var pending = [];             // كلمات قبل حسم الموضع {word,norm,at}
     var mismatch = [];            // كلمات مختلفة معلقة التصنيف {word,norm,at}
+    var provisional = {};         // حالات مرحلية مرجحة (لا تثبّت ملاحظات)
+    var sweptUntil = -1;
+    // كل كلمة مرّها المؤشر تخرج بحالة مرئية: الفراغ الصامت يُحسم «مرجحة».
+    function sweepGaps() {
+      if (!located || pos < 0) return;
+      for (var g = Math.max(sweptUntil + 1, pos - 200, 0); g < pos && g < seq.length; g++) {
+        var k = keyOf(g);
+        if (!wordStates[k] || wordStates[k] === "current") setStatus(g, "likely");
+      }
+      if (pos - 1 > sweptUntil) sweptUntil = pos - 1;
+    }
 
     function keyOf(g) {
       var w = seq[g];
@@ -568,7 +579,7 @@
     }
     // قبول الكلمة المتوقعة عند pos بتشابه sim
     function acceptExpected(sim) {
-      setStatus(pos, sim >= THRESHOLDS.correctSimilarity ? "correct" : "review");
+      setStatus(pos, sim >= THRESHOLDS.correctSimilarity ? "correct" : "likely");
       advance(1);
     }
 
@@ -586,10 +597,16 @@
       items.forEach(function (item) {
         if (pos >= seq.length) return;
         var expected = seq[pos];
-        setStatus(pos, "review");
-        stats.substituted++;
-        addNote("substituted", pos, item.word, expected.word,
-          Math.max(0.5, 1 - wordSimilarity(item.norm, expected.norm)), item.at);
+        var simSub = wordSimilarity(item.norm, expected.norm);
+        if (simSub >= 0.65) {
+          // سُمعت كلمة قريبة في موضعها وسياقها: الذكاء يرجّحها، لا إنذار.
+          setStatus(pos, "likely");
+        } else {
+          setStatus(pos, "review");
+          stats.substituted++;
+          addNote("substituted", pos, item.word, expected.word,
+            Math.max(0.5, 1 - simSub), item.at);
+        }
         advance(1);
       });
     }
@@ -625,6 +642,7 @@
       var from = pos;
       pos = top.globalIndex;
       located = true;
+      sweptUntil = Math.max(sweptUntil, pos - 1);
       addNote("relocated", pos, words.join(" "),
         seq.slice(pos, pos + items.length).map(function (w) { return w.word; }).join(" "),
         top.confidence, items[0].at);
@@ -637,13 +655,19 @@
 
     // تعليم الكلمات من pos حتى target-1 محذوفة، مع ملاحظة skipped-ayah
     // لكل آية كاملة لم تُقرأ، وملاحظة omitted لبقية آية بدئت فعلًا.
-    function markSkippedUntil(target, at) {
+    function markSkippedUntil(target, at, contextLikely) {
       var g = pos;
       while (g < target) {
         var w = seq[g];
         var info = index.verseInfo(w.surah, w.ayah);
         var verseEnd = Math.min(info.end + 1, target);
         var wholeVerse = g === info.start && verseEnd === info.end + 1;
+        if (contextLikely && !wholeVerse) {
+          // كلمة/كلمات قصيرة بين مؤكدتين: إسقاط تعرّف مرجح، تُحسم بالسياق.
+          for (var k2 = g; k2 < verseEnd; k2++) setStatus(k2, "likely");
+          g = verseEnd;
+          continue;
+        }
         for (var k = g; k < verseEnd; k++) setStatus(k, "omitted");
         var expectedText = seq.slice(g, verseEnd)
           .map(function (x) { return x.word; }).join(" ");
@@ -803,7 +827,10 @@
           }
         }
         if (skipped) {
-          markSkippedUntil(pos + skipped, item.at);
+          // تخطي كلمة واحدة مؤكد بالكلمة التالية غامض بين إسقاط تعرّف
+          // وحذف قارئ: الذكاء يرجّحها ولا يطلق إنذار حذف كاذب.
+          // تخطي آيات/كلمات متعددة يبقى omitted.
+          markSkippedUntil(pos + skipped, item.at, skipped === 1);
           pos += skipped;
           acceptExpected(wordSimilarity(item.norm, seq[pos].norm));
           i++;
@@ -816,6 +843,7 @@
       }
     }
 
+    // (sweepGaps تُستدعى بعد كل معالجة نهائية)
     function tryLocatePending() {
       if (pending.length < minLocateWords) { candidates = []; return; }
       var words = pending.map(function (x) { return x.word; });
@@ -827,6 +855,7 @@
         candidates = [];
         pos = top.globalIndex;
         located = true;
+        sweptUntil = pos - 1;
         markCurrent();
         processItems(items, false); // spokenWords سُجلت عند الاستلام
       } else {
@@ -836,11 +865,18 @@
     }
 
     function getState() {
+      var merged = Object.assign({}, provisional, wordStates);
+      // كلمات معلقة التصنيف: سُمع شيء في موضعها، تُعرض مرجحة لا فراغًا.
+      for (var mi = 0; mi < mismatch.length && pos + mi < seq.length; mi++) {
+        var mk = keyOf(pos + mi);
+        if (!merged[mk] || merged[mk] === "current") merged[mk] = "likely";
+      }
       return {
         located: located,
         position: located && pos >= 0 ? index.positionOf(pos) : null,
         candidates: candidates.slice(),
-        wordStates: Object.assign({}, wordStates),
+        wordStates: merged,
+        provisionalStates: Object.assign({}, provisional),
         notes: notes.slice(),
         spokenWords: spokenWords.slice(),
         stats: Object.assign({}, stats),
@@ -862,6 +898,8 @@
         candidates = [];
         pending = [];
         mismatch = [];
+        provisional = {};
+        sweptUntil = g - 1;
         markCurrent();
         return getState();
       },
@@ -886,6 +924,11 @@
         var tokens = tokenize(words);
         if (!final) {
           partialWords = tokens;
+          if (tokens.length) {
+            var prov = provisionalStates(index,
+              located ? index.positionOf(Math.min(pos, seq.length - 1)) : null, tokens);
+            if (prov) provisional = Object.assign({}, provisional, prov.states);
+          }
           return getState();
         }
         partialWords = [];
@@ -909,11 +952,19 @@
           tryLocatePending();
         } else {
           processItems(items, true);
+          sweepGaps();
+          Object.keys(provisional).forEach(function (k) {
+            var parts = k.split(":");
+            var g = index.globalIndexOf(+parts[0], +parts[1], +parts[2]);
+            if (g >= 0 && g < pos) delete provisional[k];
+          });
         }
         return getState();
       },
       finish: function (at) {
         if (located && mismatch.length) flushMismatchAsSubstituted();
+        sweepGaps();
+        provisional = {};
         var endAt = at != null ? at : (lastWordAt != null ? lastWordAt : startedAt);
         // الآيات التي قُرئت فعلًا (لها حالة correct/review/omitted)
         var seen = {}, verses = [];
@@ -1038,6 +1089,155 @@
     };
   }
 
+
+  /* provisionalStates: طبقة الحسم الذكية للنتائج المرحلية.
+   * الذكاء يحدد الكلمات أثناء القراءة لا بعد الصمت: محاذاة آخر كلمات
+   * مسموعة على نافذة أمامية من الموضع، وتلوين كل كلمة مرّت:
+   *  correct  تشابه >= 0.85
+   *  likely   مرجحة بالسياق (تشابه >= 0.55، أو قصيرة/محصورة بين مؤكدتين،
+   *           أو مرّها المؤشر الواثق) — أخضر فاتح لا يدّعي يقينًا
+   *  review   اختلاف واضح محصور بين مؤكدتين فقط
+   *  omitted  كلمة طويلة غائبة بين مؤكدتين
+   * لا تثبّت ملاحظات ولا إحصاءات؛ الحالات النهائية تحل محلها.
+   * غموض بلا دليل كافٍ (score<0.62 أو مطابقة<النصف) يرجع null: لا تخمين. */
+  function provisionalStates(index, fromPosition, words, opts) {
+    opts = opts || {};
+    var seq = index && index.sequence;
+    if (!seq || !seq.length) return null;
+    var tokens = tokenize(words).map(normalizeWord).filter(Boolean);
+    if (tokens.length < 2) return null;
+    var tail = tokens.slice(-12);
+    var from = 0;
+    if (fromPosition) {
+      from = index.globalIndexOf(fromPosition.surah, fromPosition.ayah,
+        fromPosition.wordIndex || 0);
+      if (from < 0) from = 0;
+    }
+    var windowSize = opts.window || 600;
+    if (!fromPosition) {
+      var found = locate(index, tail, { limit: 3 });
+      if (!found.length || found[0].matchScore < 0.62) return null;
+      from = found[0].globalIndex;
+    }
+    var best = null;
+    var startMin = Math.max(0, from - tail.length);
+    var startMax = Math.min(seq.length - 1, from + windowSize);
+    for (var start = startMin; start <= startMax; start++) {
+      var score = 0, matched = 0;
+      for (var k = 0; k < tail.length && start + k < seq.length; k++) {
+        var sim = wordSimilarity(tail[k], seq[start + k].norm);
+        score += sim;
+        if (sim >= THRESHOLDS.acceptSimilarity) matched++;
+      }
+      score /= tail.length;
+      var adjusted = score - Math.abs(start - from) * 0.00005;
+      if (!best || adjusted > best.adjusted) {
+        best = { start: start, score: score, matched: matched, adjusted: adjusted };
+      }
+      if (score >= 0.99 && start >= from) break;
+    }
+    if (!best || best.score < 0.62 || best.matched < Math.ceil(tail.length * 0.5)) {
+      return null;
+    }
+    // محاذاة DP للذيل على المرجع من best.start (diag/skipRef/skipQuery)
+    var n = tail.length;
+    var m = Math.min(seq.length - best.start, n + Math.max(2, Math.ceil(n * 0.4)));
+    var NEG = -Infinity, dp = [], prev = [], i, j;
+    for (i = 0; i <= n; i++) {
+      dp.push(new Array(m + 1).fill(NEG));
+      prev.push(new Array(m + 1).fill(null));
+    }
+    dp[0][0] = 0;
+    function relax(i2, j2, val, fromCell) {
+      if (i2 > n || j2 > m) return;
+      if (val > dp[i2][j2]) { dp[i2][j2] = val; prev[i2][j2] = fromCell; }
+    }
+    for (i = 0; i <= n; i++) {
+      for (j = 0; j <= m; j++) {
+        var cur = dp[i][j];
+        if (cur === NEG) continue;
+        if (i < n && j < m) {
+          var s2 = wordSimilarity(tail[i], seq[best.start + j].norm);
+          relax(i + 1, j + 1, cur + pairGain(s2), { i: i, j: j, op: "diag", sim: s2 });
+        }
+        if (j < m) relax(i, j + 1, cur - 0.6, { i: i, j: j, op: "skipRef" });
+        if (i < n) relax(i + 1, j, cur - 0.6, { i: i, j: j, op: "skipQuery" });
+        if (i + 1 < n && j < m) {
+          var merged = tail[i] + tail[i + 1];
+          if (Math.abs(merged.length - seq[best.start + j].norm.length) <= 2) {
+            var sM = wordSimilarity(merged, seq[best.start + j].norm);
+            relax(i + 2, j + 1, cur + pairGain(sM) - 0.05,
+              { i: i, j: j, op: "merge", sim: sM });
+          }
+        }
+        if (i < n && j + 1 < m) {
+          var joined = seq[best.start + j].norm + seq[best.start + j + 1].norm;
+          if (Math.abs(tail[i].length - joined.length) <= 2) {
+            var sS = wordSimilarity(tail[i], joined);
+            relax(i + 1, j + 2, cur + pairGain(sS) - 0.05,
+              { i: i, j: j, op: "split", sim: sS });
+          }
+        }
+      }
+    }
+    var bestJ = -1, bestVal = NEG;
+    for (j = 1; j <= m; j++) if (dp[n][j] > bestVal) { bestVal = dp[n][j]; bestJ = j; }
+    if (bestJ < 0) return null;
+    var ops = [], ci = n, cj = bestJ, guard = 0;
+    while ((ci > 0 || cj > 0) && guard++ < 10000) {
+      var cell = prev[ci][cj];
+      if (!cell) break;
+      ops.push(cell);
+      ci = cell.i; cj = cell.j;
+    }
+    ops.reverse();
+    // مراسي مؤكدة لحسم المحصور بينها
+    var diagSims = ops.filter(function (o) { return o.op === "diag"; })
+      .map(function (o) { return o.sim; });
+    var states = {};
+    function keyAt(g) {
+      var w = seq[g];
+      return w.surah + ":" + w.ayah + ":" + w.wordIndex;
+    }
+    var diagIdx = -1;
+    ops.forEach(function (o) {
+      var g = best.start + o.j;
+      if (g >= seq.length) return;
+      if (o.op === "diag") {
+        diagIdx++;
+        var before = diagSims.slice(0, diagIdx).some(function (x) { return x >= 0.85; });
+        var after = diagSims.slice(diagIdx + 1).some(function (x) { return x >= 0.85; });
+        if (o.sim >= 0.85) states[keyAt(g)] = "correct";
+        else if (o.sim >= 0.55) states[keyAt(g)] = "likely";
+        else if (before && after) states[keyAt(g)] = "review";
+        else states[keyAt(g)] = "likely";
+      } else if (o.op === "merge") {
+        states[keyAt(g)] = o.sim >= 0.85 ? "correct" : "likely";
+      } else if (o.op === "split") {
+        states[keyAt(g)] = o.sim >= 0.85 ? "correct" : "likely";
+        if (g + 1 < seq.length) states[keyAt(g + 1)] = states[keyAt(g)];
+      } else if (o.op === "skipRef") {
+        states[keyAt(g)] = seq[g].norm.length <= 3 ? "likely" : "omitted";
+      }
+    });
+    // فجوة مرّها المؤشر الواثق قبل بداية الذيل: مرجحة بالذكاء لا فراغ
+    if (best.score >= 0.7 && best.start > from) {
+      for (var g2 = Math.max(from, best.start - 60); g2 < best.start; g2++) {
+        if (!states[keyAt(g2)]) states[keyAt(g2)] = "likely";
+      }
+    }
+    var endIndex = Math.min(seq.length - 1, best.start + bestJ);
+    states[keyAt(endIndex)] = "current";
+    return {
+      states: states,
+      position: index.positionOf(endIndex),
+      globalIndex: endIndex,
+      score: best.score,
+      matched: best.matched,
+      total: tail.length,
+    };
+  }
+
   return {
     THRESHOLDS: THRESHOLDS,
     normalizeWord: normalizeWord,
@@ -1048,6 +1248,7 @@
     locate: locate,
     createTracker: createTracker,
     provisionalPosition: provisionalPosition,
+    provisionalStates: provisionalStates,
     spacedPriority: spacedPriority,
   };
 });

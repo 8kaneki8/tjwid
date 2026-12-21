@@ -249,7 +249,7 @@ async function ensureSurahLoaded(surah) {
 }
 
 // ---- Smart recitation word states (owned here so re-renders never wipe them) ----
-const WORD_STATE_CLASSES = ["word-correct","word-current","word-review","word-omitted","word-added","word-repeated","word-wrong"];
+const WORD_STATE_CLASSES = ["word-correct","word-likely","word-current","word-review","word-omitted","word-added","word-repeated","word-wrong"];
 let smartWordStates = {};           // {"surah:ayah:wordIndex": status}
 let smartHiddenRange = null;        // {surah, from, to} explicit memorization-test hiding only
 let smartHiddenShowRecognized = false;
