@@ -103,29 +103,83 @@ function renderSurahs() {
   }
 }
 
+// Align tajweed rule segments onto the displayed text without changing it.
+// The markup plain text differs from the display text by a trailing space
+// before the ayah-end marker (and occasionally by marks), so exact string
+// equality rejected every verse. We align base letters with normalization
+// and only color when coverage is high; displayed characters stay original.
+function alignTajweedSegments(segments, expectedText) {
+  const expected = String(expectedText || "");
+  const plain = segments.map(seg => seg.text).join("");
+  if (plain.trim() === expected.trim()) {
+    // Trim-only difference: keep segments, drop outer whitespace.
+    const out = segments.map(seg => ({ ...seg }));
+    while (out.length && !out[0].text.trim()) out.shift();
+    while (out.length && !out[out.length - 1].text.trim()) out.pop();
+    if (out.length) {
+      out[0] = { ...out[0], text: out[0].text.replace(/^\s+/, "") };
+      out[out.length - 1] = { ...out[out.length - 1], text: out[out.length - 1].text.replace(/\s+$/, "") };
+    }
+    return out.filter(seg => seg.text);
+  }
+  const base = ch => {
+    if (/[\u064B-\u065F\u0670\u0640\u06D6-\u06ED\s]/.test(ch)) return "";
+    return ch.replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+  };
+  const plainChars = []; // {ch, rule}
+  for (const seg of segments) for (const ch of seg.text) plainChars.push({ ch, rule: seg.rule || null });
+  const P = plainChars.map((item, i) => ({ b: base(item.ch), i })).filter(item => item.b);
+  const E = [...expected].map((ch, i) => ({ b: base(ch), i })).filter(item => item.b);
+  if (!P.length || !E.length) return null;
+  // LCS alignment on base letters (verses are short enough for DP).
+  const dp = Array.from({ length: P.length + 1 }, () => new Uint16Array(E.length + 1));
+  for (let i = P.length - 1; i >= 0; i--) for (let j = E.length - 1; j >= 0; j--) {
+    dp[i][j] = P[i].b === E[j].b ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  }
+  const coverage = dp[0][0] / E.length;
+  if (coverage < 0.9) return null;
+  const ruleAt = new Array(expected.length).fill(null);
+  let i = 0, j = 0;
+  while (i < P.length && j < E.length) {
+    if (P[i].b === E[j].b) { ruleAt[E[j].i] = plainChars[P[i].i].rule; i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) i++; else j++;
+  }
+  // Marks/diacritics inherit the rule of the preceding base letter.
+  let lastRule = null;
+  const out = [];
+  [...expected].forEach((ch, idx) => {
+    if (base(ch)) lastRule = ruleAt[idx];
+    const rule = base(ch) ? ruleAt[idx] : lastRule;
+    const prev = out[out.length - 1];
+    if (prev && prev.rule === rule) prev.text += ch; else out.push({ text: ch, rule });
+  });
+  return out;
+}
 function tajweedFragment(markup, expectedText) {
   const template = document.createElement("template");
   template.innerHTML = markup;
   template.content.querySelectorAll(".end").forEach(node => node.remove());
-  if (template.content.textContent !== expectedText) return null;
-  const fragment = document.createDocumentFragment();
-  const allowed = new Set(["ham_wasl","laam_shamsiyah","silent","madda_normal","madda_permissible","madda_necessary","madda_obligatory","madda_6","ghunnah","idgham_ghunnah","idgham_no_ghunnah","idgham_shafawi","ikhafa","ikhafa_shafawi","iqlab","qalqalah","qalaqah"]);
-  const copyNode = (node, parent) => {
-    if (node.nodeType === Node.TEXT_NODE) { parent.append(document.createTextNode(node.nodeValue)); return; }
+  const allowed = new Set(["ham_wasl","laam_shamsiyah","silent","madda_normal","madda_permissible","madda_necessary","madda_obligatory","madda_6","ghunnah","idgham_ghunnah","idgham_no_ghunnah","idgham_wo_ghunnah","idgham_shafawi","ikhafa","ikhafa_shafawi","iqlab","qalqalah","qalaqah"]);
+  const segments = [];
+  const collect = (node, rule) => {
+    if (node.nodeType === Node.TEXT_NODE) { if (node.nodeValue) segments.push({ text: node.nodeValue, rule }); return; }
     if (node.nodeType !== Node.ELEMENT_NODE) return;
-    if (node.tagName.toLowerCase() === "tajweed") {
-      const rule = [...node.classList].find(name => allowed.has(name));
-      if (rule) {
-        const span = document.createElement("span");
-        span.className = "tajweed-word " + rule;
-        for (const child of node.childNodes) copyNode(child, span);
-        parent.append(span);
-        return;
-      }
-    }
-    for (const child of node.childNodes) copyNode(child, parent);
+    let next = rule;
+    if (node.tagName.toLowerCase() === "tajweed") next = [...node.classList].find(name => allowed.has(name)) || rule;
+    for (const child of node.childNodes) collect(child, next);
   };
-  for (const node of template.content.childNodes) copyNode(node, fragment);
+  for (const node of template.content.childNodes) collect(node, null);
+  const aligned = alignTajweedSegments(segments, expectedText);
+  if (!aligned) return null;
+  const fragment = document.createDocumentFragment();
+  for (const seg of aligned) {
+    if (seg.rule) {
+      const span = document.createElement("span");
+      span.className = "tajweed-word " + seg.rule;
+      span.textContent = seg.text;
+      fragment.append(span);
+    } else fragment.append(document.createTextNode(seg.text));
+  }
   return fragment;
 }
 
@@ -143,13 +197,12 @@ async function loadTajweed(surah) {
     for (const verse of payload.verses) {
       const parts = String(verse.verse_key || "").split(":").map(Number);
       if (parts[0] !== surah.id || !Number.isInteger(parts[1]) || !verse.text_uthmani_tajweed) continue;
-      const localAyah = surah.ayahs.find(item => item.number === parts[1]);
-      if (localAyah && tajweedFragment(verse.text_uthmani_tajweed, localAyah.text)) annotated.set(parts[1], verse.text_uthmani_tajweed);
+      // Store every verse's markup; alignment is checked at render time
+      // against the displayed text (only some ayahs are cached locally).
+      annotated.set(parts[1], verse.text_uthmani_tajweed);
     }
     state.tajweedBySurah.set(surah.id, annotated);
-    $("tajweedStatus").textContent = annotated.size === surah.verses
-      ? "تم تحميل ألوان التجويد ومطابقة جميع آيات السورة مع النص العثماني."
-      : "تم تلوين " + annotated.size + " من " + surah.verses + " آية بعد المطابقة الحرفية؛ تُركت الآيات غير المتطابقة دون تلوين حفاظًا على النص.";
+    $("tajweedStatus").textContent = "ألوان أحكام التجويد مفعّلة في هذه السورة.";
   } catch (error) {
     $("tajweedStatus").textContent = error.message || "تعذر تحميل ألوان التجويد. يمكنك متابعة القراءة بالنص العثماني المعتاد.";
   } finally {
@@ -194,6 +247,96 @@ async function ensureSurahLoaded(surah) {
   });
   surah.ayahs = parsed;
 }
+
+// ---- Smart recitation word states (owned here so re-renders never wipe them) ----
+const WORD_STATE_CLASSES = ["word-correct","word-current","word-review","word-omitted","word-added","word-repeated","word-wrong"];
+let smartWordStates = {};           // {"surah:ayah:wordIndex": status}
+let smartHiddenRange = null;        // {surah, from, to} explicit memorization-test hiding only
+let smartHiddenShowRecognized = false;
+function wordKey(surah, ayah, wordIndex) { return surah + ":" + ayah + ":" + wordIndex; }
+function applyWordStates(states, options = {}) {
+  if (states && typeof states === "object") {
+    smartWordStates = options.merge ? { ...smartWordStates, ...states } : { ...states };
+  }
+  document.querySelectorAll(".mushaf-word").forEach(node => {
+    const key = wordKey(node.dataset.surah, node.dataset.ayah, node.dataset.wordIndex);
+    // Core index counts the basmala inside ayah 1 (except surahs 1 and 9),
+    // while the Mushaf display shows it as a separate heading: offset by 4.
+    const basmalaOffset = Number(node.dataset.ayah) === 1 && ![1, 9].includes(Number(node.dataset.surah)) ? 4 : 0;
+    const status = smartWordStates[key] || (basmalaOffset
+      ? smartWordStates[wordKey(node.dataset.surah, node.dataset.ayah, Number(node.dataset.wordIndex) + basmalaOffset)]
+      : undefined);
+    node.classList.remove(...WORD_STATE_CLASSES, "word-test-hidden");
+    if (status && WORD_STATE_CLASSES.includes("word-" + status)) node.classList.add("word-" + status);
+    const inHidden = smartHiddenRange
+      && Number(node.dataset.surah) === smartHiddenRange.surah
+      && Number(node.dataset.ayah) >= smartHiddenRange.from
+      && Number(node.dataset.ayah) <= smartHiddenRange.to;
+    if (inHidden && !(smartHiddenShowRecognized && status === "correct")) node.classList.add("word-test-hidden");
+    if (status) node.setAttribute("data-word-status", status); else node.removeAttribute("data-word-status");
+  });
+}
+window.TAJWEED_APPLY_WORD_STATES = applyWordStates;
+window.TAJWEED_SET_TEST_HIDDEN = (range, showRecognized) => {
+  smartHiddenRange = range && Number.isInteger(range.surah) ? { surah: range.surah, from: range.from, to: range.to } : null;
+  smartHiddenShowRecognized = !!showRecognized;
+  applyWordStates();
+};
+window.TAJWEED_GET_WORD_STATES = () => ({ ...smartWordStates });
+
+// Split an ayah into word spans without changing its text, diacritics or order.
+// Tajweed-colored fragments keep their inner rule spans inside each word span;
+// the recitation state class on the word span takes visual priority via CSS.
+function appendAyahWords(parent, ayah, surahId) {
+  const markup = state.script === "uthmani" && state.tajweedEnabled ? state.tajweedBySurah.get(surahId)?.get(ayah.number) : null;
+  const colored = markup ? tajweedFragment(markup, ayah.text) : null;
+  const segments = []; // {text, className|null}
+  if (colored) {
+    const walk = (node, className) => {
+      node.childNodes.forEach(child => {
+        if (child.nodeType === Node.TEXT_NODE) segments.push({ text: child.nodeValue, className });
+        else if (child.nodeType === Node.ELEMENT_NODE) walk(child, child.className || className);
+      });
+    };
+    walk(colored, null);
+  } else {
+    segments.push({ text: ayah.text, className: null });
+  }
+  const isPracticeAyah = state.practiceSurah === surahId && state.practiceAyah === ayah.number && state.practiceWords.length;
+  let wordIndex = -1;
+  let wordSpan = null;
+  const openWord = () => {
+    wordIndex++;
+    wordSpan = document.createElement("span");
+    wordSpan.className = "mushaf-word recitation-word";
+    wordSpan.dataset.surah = String(surahId);
+    wordSpan.dataset.ayah = String(ayah.number);
+    wordSpan.dataset.wordIndex = String(wordIndex);
+    wordSpan.dataset.practiceWord = String(wordIndex);
+    if (isPracticeAyah) {
+      const practiceWord = state.practiceWords[wordIndex];
+      if (practiceWord && practiceWord.status && practiceWord.status !== "pending") wordSpan.classList.add("word-" + practiceWord.status);
+    }
+    parent.append(wordSpan);
+  };
+  for (const segment of segments) {
+    for (const token of segment.text.split(/(\s+)/)) {
+      if (!token) continue;
+      if (/^\s+$/.test(token)) { parent.append(document.createTextNode(token)); wordSpan = null; continue; }
+      if (!wordSpan) openWord();
+      if (segment.className) {
+        const inner = document.createElement("span");
+        inner.className = segment.className;
+        inner.textContent = token;
+        wordSpan.append(inner);
+      } else {
+        wordSpan.append(document.createTextNode(token));
+      }
+    }
+  }
+  parent.append(document.createTextNode(" "));
+}
+
 function renderAyahs() {
   const root = $("readingContent");
   root.replaceChildren();
@@ -242,24 +385,7 @@ function renderAyahs() {
       span.addEventListener("keydown", event => {
         if (event.key === "Enter" || event.key === " ") { event.preventDefault(); span.click(); }
       });
-      const isPracticeAyah = state.practiceSurah === group.surah.id && state.practiceAyah === ayah.number && state.practiceWords.length;
-      if (isPracticeAyah) {
-        const wordNodes = document.createDocumentFragment();
-        state.practiceWords.forEach((word, index) => {
-          const wordSpan = document.createElement("span");
-          wordSpan.className = "recitation-word" + (word.status && word.status !== "pending" ? " word-" + word.status : "");
-          wordSpan.dataset.practiceWord = String(index);
-          wordSpan.textContent = word.text;
-          if (word.status === "correct") wordSpan.setAttribute("aria-label", "تم التعرف على الكلمة");
-          wordNodes.append(wordSpan, document.createTextNode(" "));
-        });
-        span.append(wordNodes);
-      } else {
-        const markup = state.script === "uthmani" && state.tajweedEnabled ? state.tajweedBySurah.get(group.surah.id)?.get(ayah.number) : null;
-        const colored = markup ? tajweedFragment(markup, ayah.text) : null;
-        if (colored) span.append(colored); else span.append(document.createTextNode(ayah.text));
-        span.append(document.createTextNode(" "));
-      }
+      appendAyahWords(span, ayah, group.surah.id);
       const marker = document.createElement("span");
       marker.className = "ayah-marker";
       marker.setAttribute("aria-label", "الآية " + ayah.number);
@@ -280,6 +406,8 @@ function renderAyahs() {
   $("prevSurah").disabled = WIRD_SESSION ? state.pageNumber <= WIRD_SESSION.startPage : state.pageNumber <= 1;
   $("nextSurah").disabled = WIRD_SESSION ? state.pageNumber >= WIRD_SESSION.endPage : state.pageNumber >= 604;
   $("pageJump").value = String(state.pageNumber);
+  applyWordStates();
+  window.dispatchEvent(new CustomEvent("tajweed-rendered", { detail: { pageNumber: state.pageNumber, verses: state.pageVerses.map(v => v.surahId + ":" + v.number) } }));
 }
 async function loadMushafPage(page) {
   const requested = Math.round(Number(page) || 1);
@@ -998,6 +1126,41 @@ loadQuran();
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));
 
 checkAsrAvailability();
+
+
+// Hooks used by smart-recitation.js; keeps page/audio ownership inside app.js.
+window.TAJWEED_READER = {
+  surahNames: SURAH_NAMES,
+  expectedAyahs: EXPECTED_AYAHS,
+  wirdSession: WIRD_SESSION,
+  isWirdVerse,
+  getState: () => ({
+    pageNumber: state.pageNumber,
+    selected: state.selected,
+    pageVerses: state.pageVerses.map(v => ({ surahId: v.surahId, number: v.number, pageNumber: v.pageNumber })),
+    practiceSurah: state.practiceSurah,
+    practiceAyah: state.practiceAyah
+  }),
+  loadPage: loadMushafPage,
+  cachedPageForAyah: (surah, ayah) => {
+    const item = state.surahs[surah - 1]?.ayahs.find(entry => entry.number === ayah);
+    const onPage = state.pageVerses.find(v => v.surahId === surah && v.number === ayah);
+    return onPage ? state.pageNumber : (Number.isInteger(item?.pageNumber) ? item.pageNumber : null);
+  },
+  playAyahAt: async (surah, ayah, options = {}) => {
+    if (!state.surahs[surah - 1]) return false;
+    state.selected = surah;
+    const select = $("surahSelect"); if (select) select.value = String(surah);
+    renderSurahs();
+    await playAyah(ayah, options);
+    return true;
+  },
+  scrollToAyah: (surah, ayah) => {
+    const node = document.querySelector('.ayah[data-surah="' + surah + '"][data-ayah="' + ayah + '"]');
+    if (node) { node.scrollIntoView({ behavior: "smooth", block: "center" }); return true; }
+    return false;
+  }
+};
 
 // Hooks used by the Web Speech fallback (main practice + wird pages); ASR path unchanged.
 window.TAJWEED_PRACTICE = {
