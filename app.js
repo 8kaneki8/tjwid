@@ -242,10 +242,24 @@ function renderAyahs() {
       span.addEventListener("keydown", event => {
         if (event.key === "Enter" || event.key === " ") { event.preventDefault(); span.click(); }
       });
-      const markup = state.script === "uthmani" && state.tajweedEnabled ? state.tajweedBySurah.get(group.surah.id)?.get(ayah.number) : null;
-      const colored = markup ? tajweedFragment(markup, ayah.text) : null;
-      if (colored) span.append(colored); else span.append(document.createTextNode(ayah.text));
-      span.append(document.createTextNode(" "));
+      const isPracticeAyah = state.practiceSurah === group.surah.id && state.practiceAyah === ayah.number && state.practiceWords.length;
+      if (isPracticeAyah) {
+        const wordNodes = document.createDocumentFragment();
+        state.practiceWords.forEach((word, index) => {
+          const wordSpan = document.createElement("span");
+          wordSpan.className = "recitation-word" + (word.status && word.status !== "pending" ? " word-" + word.status : "");
+          wordSpan.dataset.practiceWord = String(index);
+          wordSpan.textContent = word.text;
+          if (word.status === "correct") wordSpan.setAttribute("aria-label", "تم التعرف على الكلمة");
+          wordNodes.append(wordSpan, document.createTextNode(" "));
+        });
+        span.append(wordNodes);
+      } else {
+        const markup = state.script === "uthmani" && state.tajweedEnabled ? state.tajweedBySurah.get(group.surah.id)?.get(ayah.number) : null;
+        const colored = markup ? tajweedFragment(markup, ayah.text) : null;
+        if (colored) span.append(colored); else span.append(document.createTextNode(ayah.text));
+        span.append(document.createTextNode(" "));
+      }
       const marker = document.createElement("span");
       marker.className = "ayah-marker";
       marker.setAttribute("aria-label", "الآية " + ayah.number);
@@ -594,7 +608,7 @@ $("dailyGoal").addEventListener("change", event => {
 });
 
 function normalizeArabicWord(word) {
-  return String(word || "").normalize("NFKC").replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/[^\u0621-\u064A]/g, "");
+  return String(word || "").normalize("NFKC").replace(/[\u064B-\u065F\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/ة/g, "ه").replace(/ء/g, "").replace(/[^\u0621-\u064A]/g, "");
 }
 function currentPracticeAyah() {
   const surah = state.surahs.find(item => item.id === state.selected);
@@ -631,7 +645,8 @@ function preparePracticeAyah() {
   state.practiceWords = practiceWordsFromAyah(ayah).map(text => ({text, status:"pending"}));
   state.practiceIndex = 0;
   renderPracticeWords();
-  $("practiceStatus").textContent = ayah ? "جاهز لتسميع الآية " + ayah.number + " من سورة " + state.surahs[state.selected - 1].name + "." : "اختر سورة أولًا.";
+  $("practiceStatus").textContent = ayah ? "جاهز لتسميع الآية " + ayah.number + " من سورة " + state.surahs[state.selected - 1].name + ". اضغط «ابدأ التسميع» لبدء الميكروفون." : "اختر سورة أولًا.";
+  if (state.pageVerses.some(item => item.surahId === state.practiceSurah && item.number === state.practiceAyah)) renderAyahs();
 }
 function playPracticeErrorTone() {
   if (!$("practiceBeep").checked) return;
@@ -703,16 +718,24 @@ function applyPracticeTranscript(transcript, alternatives = []) {
   }
   if (changed) {
     renderPracticeWords();
+    // Mirror word-by-word recognition in the original Mushaf line, not in a duplicate verse.
+    document.querySelectorAll(".ayah[data-surah='" + state.practiceSurah + "'][data-ayah='" + state.practiceAyah + "'] [data-practice-word]").forEach(node => {
+      const word = state.practiceWords[Number(node.dataset.practiceWord)];
+      if (!word) return;
+      node.classList.remove("word-pending", "word-correct", "word-wrong", "word-review");
+      if (word.status && word.status !== "pending") node.classList.add("word-" + word.status);
+      node.setAttribute("aria-label", word.status === "correct" ? "تم التعرف على الكلمة" : word.status === "wrong" ? "اختلاف محتمل في الكلمة" : "كلمة لم يتم تسميعها بعد");
+    });
     const correct = state.practiceWords.filter(word => word.status === "correct").length;
     const wrong = state.practiceWords.filter(word => word.status === "wrong").length;
     const review = state.practiceWords.filter(word => word.status === "review").length;
     $("practiceStatus").textContent = "تمت مراجعة " + state.practiceIndex + " من " + state.practiceWords.length + " كلمة · مطابقة: " + correct + " · اختلاف محتمل: " + wrong + " · كلمات تحتاج مراجعة: " + review;
-    if (state.practiceIndex >= state.practiceWords.length) stopPractice("انتهى التسميع. راجع الكلمات المعلّمة؛ فقد يؤثر إسقاط كلمة أو دمجها في دقة المطابقة.");
+    if (state.practiceIndex >= state.practiceWords.length) { window.dispatchEvent(new CustomEvent("tajweed-practice-complete")); stopPractice("انتهى التسميع. راجع الكلمات المعلّمة؛ فقد يؤثر إسقاط كلمة أو دمجها في دقة المطابقة."); }
   }
 }
 const PRACTICE_SEGMENT_MS = 6500;
 
-const ASR_API_URL = "";
+const ASR_API_URL = String(window.TAJWEED_ASR_API_URL || "").replace(/\/+$/, "");
 
 async function transcribePracticeSegment(session, blob) {
   const apiUrl = ASR_API_URL;
@@ -802,6 +825,35 @@ function stopPractice(message) {
     session.recorder.stop();
   } else {
     session.uploadQueue.finally(() => finishPracticeSession(session, session.stopMessage));
+  }
+}
+
+async function checkAsrAvailability() {
+  const badge = $("asrAvailability");
+  const button = $("startPractice");
+  const setAvailability = ready => {
+    window.TAJWEED_ASR_AVAILABLE = ready;
+    window.dispatchEvent(new CustomEvent("tajweed-asr-availability", { detail: { ready } }));
+  };
+  if (!ASR_API_URL) {
+    if (badge) badge.textContent = "محرك التسميع غير منشور";
+    if (button) button.disabled = true;
+    setAvailability(false);
+    return false;
+  }
+  try {
+    const response = await fetch(ASR_API_URL + "/v1/health", { cache: "no-store" });
+    const health = await response.json();
+    const ready = response.ok && health.model_loaded === true;
+    if (badge) badge.textContent = ready ? "محرك التسميع جاهز" : "المحرك لم يكتمل تحميله";
+    if (button) button.disabled = !ready;
+    setAvailability(ready);
+    return ready;
+  } catch {
+    if (badge) badge.textContent = "تعذر الاتصال بمحرك التسميع";
+    if (button) button.disabled = true;
+    setAvailability(false);
+    return false;
   }
 }
 
@@ -944,3 +996,13 @@ $("recitationAudio").addEventListener("pause", () => {
 });
 loadQuran();
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));
+
+checkAsrAvailability();
+
+// Hooks used only by the wird page Web Speech fallback; the ASR path above is unchanged.
+window.TAJWEED_PRACTICE = {
+  applyTranscript: applyPracticeTranscript,
+  prepare: preparePracticeAyah,
+  normalize: normalizeArabicWord,
+  isComplete: () => state.practiceWords.length > 0 && state.practiceIndex >= state.practiceWords.length
+};

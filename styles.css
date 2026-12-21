@@ -233,3 +233,62 @@ body.dark[data-color-theme="yellow"]{--accent:#d7bd7b;--accent-strong:#eddaa7;--
 @media(max-width:640px){.topbar{height:60px;padding-inline:14px}.topbar-heading strong{font-size:11px}.topbar-kicker{font-size:8px}.color-theme-control select,.icon-button{height:34px}.color-theme-control select{min-width:70px;padding-inline:7px}.icon-button{width:35px}main{padding:14px 11px 24px}.welcome-hero{min-height:290px;align-items:flex-start;margin-bottom:12px;padding:25px 19px 62px;border-radius:17px}.hero-content{max-width:100%}.hero-content h1{max-width:330px;font-size:26px}.hero-content>p{max-width:320px;font-size:10px}.hero-art{left:-38px;top:40px;width:180px;opacity:.2}.book-art{transform:scale(.8)}.hero-meta{right:19px;bottom:18px;gap:10px}.hero-meta b{font-size:12px}.hero-meta span{font-size:8px}.progress-panel{margin-bottom:30px;padding:14px;border-radius:14px}.progress-heading{align-items:flex-start;flex-direction:column;gap:5px}.progress-heading h2{font-size:15px}.privacy-note{font-size:8px}.progress-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.progress-stat{min-height:66px;flex-direction:column;align-items:flex-start;gap:2px;padding:7px}.stat-icon{width:25px;height:25px;font-size:13px}.progress-stat strong{font-size:18px}.progress-stat small{font-size:7px}.goal-stat{grid-column:1/-1;min-height:67px;padding:8px 10px}.reader-section{padding-bottom:28px}.section-heading{align-items:flex-start;flex-direction:column;gap:7px}.section-heading h2{font-size:21px}.section-heading p:not(.eyebrow){font-size:9px}.riwaya{font-size:8px}.reader-tools{grid-template-columns:1fr 1fr;gap:6px}.search-box{grid-column:1/-1}.select-wrap{height:39px;padding-inline:9px}.tajweed-tools{grid-template-columns:1fr auto;padding:10px;gap:8px}.tajweed-intro{gap:7px}.tajweed-intro strong{font-size:9px}.tajweed-intro small{font-size:7px}.tajweed-switch{font-size:8px;gap:5px}.tajweed-legend{gap:8px}.tajweed-legend span{font-size:7px}.tajweed-status{font-size:7px}.surah-panel{padding:12px 9px 8px}.panel-title{padding-bottom:8px}.panel-title h3{font-size:12px}.surah-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:205px}.surah-item{grid-template-columns:24px minmax(0,1fr) auto;gap:5px;padding:6px 4px}.surah-number{width:22px;height:22px;font-size:8px}.surah-name{font-size:15px}.surah-meta{font-size:7px}.mushaf-panel{padding:10px;border-radius:13px}.mushaf-toolbar{padding-bottom:8px}.location-mark{width:29px;height:29px}.mushaf-location strong{font-size:10px}.reader-quick-tools{gap:3px}.reader-quick-tools button{width:29px;height:29px}.mushaf-actions{gap:5px;padding-top:8px}.bookmark,.bookmark-select select,.bookmark-delete{height:29px;padding-inline:7px;font-size:7px}.bookmark-select{flex:1}.bookmark-select select{width:100%;max-width:none}.reading-content{min-height:570px;margin:10px auto;padding:36px 17px 27px;border-radius:5px;box-shadow:inset 0 0 0 4px #f8f1e3,inset 0 0 0 5px #e9dfca}.reading-content:before{inset:10px}.reading-content:after{top:9px}.surah-heading{gap:7px;margin-bottom:12px;padding:13px 4px 10px}.surah-heading h3{font-size:22px}.page-basmala{margin:10px 0 15px;font-size:22px}.ayah-text{font-size:var(--quran-font-size,28px);line-height:2.45;word-spacing:2px}.reader-footer{justify-content:center;gap:6px}.reader-footer>span{order:5;flex-basis:100%}.secondary-button,.jump-button{min-height:32px;padding:5px 7px;font-size:8px}.page-jump{font-size:7px}.page-jump input{width:38px;height:28px}.learning-section{gap:10px;margin-bottom:18px}.recitation-panel,.practice-panel{padding:14px;border-radius:14px}.learning-heading{gap:8px;padding-bottom:10px}.learning-icon{width:33px;height:33px}.learning-heading h3{font-size:15px}.learning-heading p:not(.eyebrow){font-size:8px}.panel-toggle{font-size:7px;padding:5px}.coming-soon{max-width:105px;white-space:normal;text-align:center;font-size:7px}.reciter-select{font-size:8px}.reciter-select select{font-size:8px}.recitation-controls{gap:5px}.audio-action{min-height:32px;padding:5px 7px;font-size:7px}.repeat-select{width:100%;justify-content:space-between}.repeat-select select{flex:1;max-width:none}.audio-status{font-size:7px}.practice-options{gap:9px}.practice-check{font-size:7px}.practice-target{min-height:90px;font-size:22px}.practice-live,.practice-status,.practice-disclaimer{font-size:7px}.about-section{align-items:flex-start;gap:10px;padding:14px}.about-emblem{width:36px;height:36px;font-size:23px}.about-section h2{font-size:14px}.about-section p:not(.eyebrow){font-size:8px}footer{flex-direction:column;gap:6px;padding:13px 12px;text-align:center}footer>span:nth-child(2){max-width:100%}}
 @media(max-width:370px){.top-nav a{font-size:7px}.top-nav{gap:1px}.hero-content h1{font-size:23px}.hero-meta{gap:7px}.progress-stat small{white-space:normal}.reader-quick-tools button{width:26px}.mushaf-actions{flex-wrap:wrap}.bookmark-select{flex-basis:100%;order:3}.surah-list{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+\n/* Word-level recitation feedback is rendered on the original Mushaf words. */\n.recitation-word{border-radius:5px;padding:0 1px;transition:background-color .16s,color .16s,box-shadow .16s}.recitation-word.word-correct{background:#dff3e5;color:#176b43;box-shadow:0 0 0 1px #b9e4c8}.recitation-word.word-wrong{background:#fde8e9;color:#a52232;text-decoration:underline wavy #b42332;text-underline-offset:5px}.recitation-word.word-review{background:#fff2d7;color:#815d18;box-shadow:0 0 0 1px #ecd9a9}body.dark .recitation-word.word-correct{background:#1d4936;color:#b9f0ce;box-shadow:0 0 0 1px #347653}body.dark .recitation-word.word-wrong{background:#542b34;color:#ffc2c8}body.dark .recitation-word.word-review{background:#4a3c20;color:#f2d99b}\n
+/* Unified semantic tokens, mapped onto the existing palette (light + dark).
+   Defined on body so color-theme/dark overrides of --accent etc. flow through. */
+body{
+  --primary:var(--accent);
+  --secondary:var(--gold);
+  --background:var(--bg);
+  --elevated:var(--surface-2);
+  --text-primary:var(--ink);
+  --text-secondary:var(--muted);
+  --border:var(--line);
+  --success:#16845b;
+  --warning:#b7791f;
+  --error:#b42332;
+  --focus:var(--accent);
+  --disabled:#9aa6b5;
+  /* Fixed tajweed rule colors: identical in light and dark. */
+  --tajweed-madd:#4389c8;
+  --tajweed-ghunnah:#159765;
+  --tajweed-ikhfa:#a45db9;
+  --tajweed-qalqalah:#c18427;
+  --tajweed-silent:#89958f;
+}
+body.dark{
+  --elevated:#1f2f47;
+  --success:#4cc38a;
+  --warning:#e2b04a;
+  --error:#f08a94;
+  --disabled:#64748c;
+}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{
+  outline:3px solid var(--focus);outline-offset:3px;
+}
+button:disabled{color:var(--disabled)}
+.legend-dot.madd{background:var(--tajweed-madd)}
+.legend-dot.ghunnah{background:var(--tajweed-ghunnah)}
+.legend-dot.ikhfa{background:var(--tajweed-ikhfa)}
+.legend-dot.qalqalah{background:var(--tajweed-qalqalah)}
+.legend-dot.silent{background:var(--tajweed-silent)}
+.tajweed-word.madda_normal,.tajweed-word.madda_permissible,.tajweed-word.madda_necessary,.tajweed-word.madda_obligatory,.tajweed-word.madda_6{color:var(--tajweed-madd)}
+.tajweed-word.ghunnah,.tajweed-word.idgham_ghunnah,.tajweed-word.idgham_shafawi{color:var(--tajweed-ghunnah)}
+.tajweed-word.ikhafa,.tajweed-word.ikhafa_shafawi,.tajweed-word.iqlab{color:var(--tajweed-ikhfa)}
+.tajweed-word.qalqalah,.tajweed-word.qalaqah{color:var(--tajweed-qalqalah)}
+.tajweed-word.silent,.tajweed-word.ham_wasl,.tajweed-word.laam_shamsiyah{color:var(--tajweed-silent)}
+.practice-word.word-review{background:#fff2d7;color:#815d18}
+body.dark .practice-word.word-review{background:#4a3c20;color:#f2d99b}
+/* Mic unit: easy touch target, listening pulse via transform/opacity only. */
+.mic-button{min-height:48px;padding-inline:18px;font-size:12px;border-radius:12px}
+.practice-panel .practice-actions .audio-action{min-height:44px}
+.practice-panel.is-listening{border-color:var(--success)}
+.practice-panel.is-listening .practice-icon{animation:mic-pulse 1.4s ease-in-out infinite}
+@keyframes mic-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.12);opacity:.72}}
+@media(max-width:640px){
+  .mic-button{flex:1 1 46%;min-height:52px;font-size:13px}
+  .practice-panel .practice-actions .audio-action{flex:1 1 40%;min-height:48px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  .practice-panel.is-listening .practice-icon{animation:none}
+}

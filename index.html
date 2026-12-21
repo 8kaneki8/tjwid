@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=19">
   <title>تجويد — مساحة للقراءة والتدبّر</title>
 </head>
 <body>
@@ -175,21 +175,21 @@
             <div class="learning-heading">
               <span class="learning-icon practice-icon">◉</span>
               <div><span class="eyebrow">ثبّت حفظك</span><h3 id="practiceTitle">مساحة المراجعة</h3><p>درّب ذاكرتك آيةً بعد آية.</p></div>
-              <span class="coming-soon">التسميع الصوتي قيد التجهيز</span>
+              <span class="coming-soon" id="asrAvailability">التحقق من محرك التسميع</span>
             </div>
             <div class="practice-options">
               <label class="practice-check"><input id="hidePracticeAyah" type="checkbox"><span>إخفاء كلمات الآية</span></label>
               <label class="practice-check"><input id="practiceBeep" type="checkbox" checked><span>تنبيه صوتي عند الاختلاف</span></label>
             </div>
-            <div class="practice-target" id="practiceTarget" aria-live="polite"><p>اختر سورة، ثم ابدأ مراجعة الآية الأولى.</p></div>
-            <p id="practiceLiveTranscript" class="practice-live" aria-live="polite">سيظهر هنا ما يلتقطه الميكروفون عند توفر محرك التسميع.</p>
+            <div class="practice-target" id="practiceTarget" aria-live="polite" hidden><p>اختر سورة، ثم ابدأ مراجعة الآية الأولى.</p></div>
+            <p id="practiceLiveTranscript" class="practice-live" aria-live="polite">سيظهر هنا النص الذي يتعرف عليه المحرك أثناء التلاوة.</p>
             <div class="practice-actions">
-              <button id="startPractice" class="audio-action primary-audio" type="button" disabled>التسميع الصوتي قريبًا</button>
+              <button id="startPractice" class="audio-action primary-audio" type="button" disabled>ابدأ التسميع</button>
               <button id="stopPractice" class="audio-action" type="button" disabled hidden>إيقاف</button>
               <button id="resetPractice" class="audio-action" type="button">إعادة الآية</button>
               <button id="nextPracticeAyah" class="audio-action" type="button">الآية التالية</button>
             </div>
-            <p id="practiceStatus" class="practice-status" role="status">ميزة التسميع الصوتي قيد التجهيز. أدوات إخفاء الآية والمراجعة متاحة الآن.</p>
+            <p id="practiceStatus" class="practice-status" role="status">اضغط «ابدأ التسميع» بعد تجهيز محرك التعرف الصوتي.</p>
             <small class="practice-disclaimer">قد يخطئ التعرّف الصوتي؛ ولا تمثل نتائجه حكمًا على صحة التجويد أو المخارج.</small>
           </section>
         </section>
@@ -203,6 +203,6 @@
       <footer><span class="footer-brand">تجويد <small>رفيق رحلتك مع القرآن</small></span><span>اللهم اجعل القرآن ربيع قلوبنا ونور صدورنا</span><a href="https://tanzil.net" target="_blank" rel="noopener noreferrer">مصدر النص القرآني</a></footer>
     </div>
   </div>
-  <script src="app.js?v=17" defer></script>
+  <script src="app.js?v=19" defer></script>
 </body>
 </html>
