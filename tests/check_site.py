@@ -48,14 +48,15 @@ for needle in [
 assert 'id="wirdRetryButton"' in wird
 assert "practice-panel{display:none" not in wird, "Practice/mic unit must be visible on the wird page."
 assert 'id="asrAvailability"' in wird
-# Web Speech fallback is wird-only, Arabic, and never records.
+# Web Speech fallback runs on main practice + wird pages, Arabic, never records.
 assert "webkitSpeechRecognition" in recitation_js and 'lang = "ar-SA"' in recitation_js
 assert "MediaRecorder" not in recitation_js
-assert "wird-recitation.js" in wird and "wird-recitation.js" not in html
+assert "wird-recitation.js" in wird and "wird-recitation.js" in html
+assert "لم يُربط بعد" not in app, "Dead-end ASR message must not return."
 # Unified tokens + cache version bump.
 for token in ["--primary:", "--secondary:", "--background:", "--elevated:",
               "--text-primary:", "--text-secondary:", "--border:", "--success:",
               "--warning:", "--error:", "--focus:", "--disabled:"]:
     assert token in styles, f"styles.css missing {token}"
-assert "tajweed-shell-v6" in worker and "wird-recitation.js" in worker
+assert "tajweed-shell-v7" in worker and "wird-recitation.js" in worker
 print("Wird contract checks passed.")

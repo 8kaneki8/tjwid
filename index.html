@@ -182,15 +182,15 @@
               <label class="practice-check"><input id="practiceBeep" type="checkbox" checked><span>تنبيه صوتي عند الاختلاف</span></label>
             </div>
             <div class="practice-target" id="practiceTarget" aria-live="polite" hidden><p>اختر سورة، ثم ابدأ مراجعة الآية الأولى.</p></div>
-            <p id="practiceLiveTranscript" class="practice-live" aria-live="polite">سيظهر هنا النص الذي يتعرف عليه المحرك أثناء التلاوة.</p>
+            <p id="practiceLiveTranscript" class="practice-live" aria-live="polite">سيظهر هنا النص الذي يتعرف عليه الميكروفون أثناء التلاوة.</p>
             <div class="practice-actions">
-              <button id="startPractice" class="audio-action primary-audio" type="button" disabled>ابدأ التسميع</button>
+              <button id="startPractice" class="audio-action primary-audio mic-button" type="button" disabled>ابدأ التسميع بالميكروفون</button>
               <button id="stopPractice" class="audio-action" type="button" disabled hidden>إيقاف</button>
               <button id="resetPractice" class="audio-action" type="button">إعادة الآية</button>
               <button id="nextPracticeAyah" class="audio-action" type="button">الآية التالية</button>
             </div>
-            <p id="practiceStatus" class="practice-status" role="status">اضغط «ابدأ التسميع» بعد تجهيز محرك التعرف الصوتي.</p>
-            <small class="practice-disclaimer">قد يخطئ التعرّف الصوتي؛ ولا تمثل نتائجه حكمًا على صحة التجويد أو المخارج.</small>
+            <p id="practiceStatus" class="practice-status" role="status">اضغط آية في المصحف لتحديدها، ثم ابدأ التسميع بالميكروفون.</p>
+            <small class="practice-disclaimer">قد يخطئ التعرّف الصوتي؛ ولا تمثل نتائجه حكمًا على صحة التجويد أو المخارج. لا نحفظ أو نرسل تسجيلات من عندنا؛ التعرف يتم عبر خدمة متصفحك الصوتية.</small>
           </section>
         </section>
 
@@ -203,6 +203,7 @@
       <footer><span class="footer-brand">تجويد <small>رفيق رحلتك مع القرآن</small></span><span>اللهم اجعل القرآن ربيع قلوبنا ونور صدورنا</span><a href="https://tanzil.net" target="_blank" rel="noopener noreferrer">مصدر النص القرآني</a></footer>
     </div>
   </div>
-  <script src="app.js?v=19" defer></script>
+  <script src="app.js?v=20" defer></script>
+  <script src="wird-recitation.js?v=2" defer></script>
 </body>
 </html>
