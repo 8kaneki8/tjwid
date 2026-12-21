@@ -1,9 +1,14 @@
-const SHELL_CACHE = "tajweed-shell-v7";
+const SHELL_CACHE = "tajweed-shell-v8";
 const QURAN_CACHE = "tajweed-quran-data-v1";
-const SHELL_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg", "./wird.html", "./wird-session.js", "./wird-recitation.js"];
+const SHELL_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg", "./wird.html", "./wird-session.js", "./wird-recitation.js", "./smart-recitation.js", "./data/quran-simple.txt"];
+// Cached individually so a missing optional file never breaks installation.
+const OPTIONAL_FILES = ["./recitation-core.js"];
 
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(SHELL_CACHE).then(cache => cache.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(SHELL_CACHE).then(async cache => {
+    await cache.addAll(SHELL_FILES);
+    await Promise.all(OPTIONAL_FILES.map(file => cache.add(file).catch(() => {})));
+  }).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", event => {

@@ -58,5 +58,18 @@ for token in ["--primary:", "--secondary:", "--background:", "--elevated:",
               "--text-primary:", "--text-secondary:", "--border:", "--success:",
               "--warning:", "--error:", "--focus:", "--disabled:"]:
     assert token in styles, f"styles.css missing {token}"
-assert "tajweed-shell-v7" in worker and "wird-recitation.js" in worker
+assert "tajweed-shell-v8" in worker and "wird-recitation.js" in worker
 print("Wird contract checks passed.")
+
+# Smart recitation: core + UI loaded on both pages, cached, name stays «تجويد».
+smart_js = Path("smart-recitation.js").read_text(encoding="utf-8")
+core_js = Path("recitation-core.js").read_text(encoding="utf-8")
+for needle in ["recitation-core.js", "smart-recitation.js"]:
+    assert needle in html and needle in wird and needle in worker, needle
+assert "TajweedRecitationCore" in core_js and "createTracker" in core_js
+assert "getUserMedia" in smart_js and "AnalyserNode" in smart_js or "createAnalyser" in smart_js
+assert "صحيح تجويد" not in html and "صحيح تجويد" not in smart_js
+for state_class in ["word-correct", "word-current", "word-review", "word-omitted", "word-added", "word-repeated"]:
+    assert state_class in styles, state_class
+assert "\\n.recitation-word" not in styles, "literal backslash-n must not break word-state CSS"
+print("Smart recitation checks passed.")

@@ -194,6 +194,96 @@ async function ensureSurahLoaded(surah) {
   });
   surah.ayahs = parsed;
 }
+
+// ---- Smart recitation word states (owned here so re-renders never wipe them) ----
+const WORD_STATE_CLASSES = ["word-correct","word-current","word-review","word-omitted","word-added","word-repeated","word-wrong"];
+let smartWordStates = {};           // {"surah:ayah:wordIndex": status}
+let smartHiddenRange = null;        // {surah, from, to} explicit memorization-test hiding only
+let smartHiddenShowRecognized = false;
+function wordKey(surah, ayah, wordIndex) { return surah + ":" + ayah + ":" + wordIndex; }
+function applyWordStates(states, options = {}) {
+  if (states && typeof states === "object") {
+    smartWordStates = options.merge ? { ...smartWordStates, ...states } : { ...states };
+  }
+  document.querySelectorAll(".mushaf-word").forEach(node => {
+    const key = wordKey(node.dataset.surah, node.dataset.ayah, node.dataset.wordIndex);
+    // Core index counts the basmala inside ayah 1 (except surahs 1 and 9),
+    // while the Mushaf display shows it as a separate heading: offset by 4.
+    const basmalaOffset = Number(node.dataset.ayah) === 1 && ![1, 9].includes(Number(node.dataset.surah)) ? 4 : 0;
+    const status = smartWordStates[key] || (basmalaOffset
+      ? smartWordStates[wordKey(node.dataset.surah, node.dataset.ayah, Number(node.dataset.wordIndex) + basmalaOffset)]
+      : undefined);
+    node.classList.remove(...WORD_STATE_CLASSES, "word-test-hidden");
+    if (status && WORD_STATE_CLASSES.includes("word-" + status)) node.classList.add("word-" + status);
+    const inHidden = smartHiddenRange
+      && Number(node.dataset.surah) === smartHiddenRange.surah
+      && Number(node.dataset.ayah) >= smartHiddenRange.from
+      && Number(node.dataset.ayah) <= smartHiddenRange.to;
+    if (inHidden && !(smartHiddenShowRecognized && status === "correct")) node.classList.add("word-test-hidden");
+    if (status) node.setAttribute("data-word-status", status); else node.removeAttribute("data-word-status");
+  });
+}
+window.TAJWEED_APPLY_WORD_STATES = applyWordStates;
+window.TAJWEED_SET_TEST_HIDDEN = (range, showRecognized) => {
+  smartHiddenRange = range && Number.isInteger(range.surah) ? { surah: range.surah, from: range.from, to: range.to } : null;
+  smartHiddenShowRecognized = !!showRecognized;
+  applyWordStates();
+};
+window.TAJWEED_GET_WORD_STATES = () => ({ ...smartWordStates });
+
+// Split an ayah into word spans without changing its text, diacritics or order.
+// Tajweed-colored fragments keep their inner rule spans inside each word span;
+// the recitation state class on the word span takes visual priority via CSS.
+function appendAyahWords(parent, ayah, surahId) {
+  const markup = state.script === "uthmani" && state.tajweedEnabled ? state.tajweedBySurah.get(surahId)?.get(ayah.number) : null;
+  const colored = markup ? tajweedFragment(markup, ayah.text) : null;
+  const segments = []; // {text, className|null}
+  if (colored) {
+    const walk = (node, className) => {
+      node.childNodes.forEach(child => {
+        if (child.nodeType === Node.TEXT_NODE) segments.push({ text: child.nodeValue, className });
+        else if (child.nodeType === Node.ELEMENT_NODE) walk(child, child.className || className);
+      });
+    };
+    walk(colored, null);
+  } else {
+    segments.push({ text: ayah.text, className: null });
+  }
+  const isPracticeAyah = state.practiceSurah === surahId && state.practiceAyah === ayah.number && state.practiceWords.length;
+  let wordIndex = -1;
+  let wordSpan = null;
+  const openWord = () => {
+    wordIndex++;
+    wordSpan = document.createElement("span");
+    wordSpan.className = "mushaf-word recitation-word";
+    wordSpan.dataset.surah = String(surahId);
+    wordSpan.dataset.ayah = String(ayah.number);
+    wordSpan.dataset.wordIndex = String(wordIndex);
+    wordSpan.dataset.practiceWord = String(wordIndex);
+    if (isPracticeAyah) {
+      const practiceWord = state.practiceWords[wordIndex];
+      if (practiceWord && practiceWord.status && practiceWord.status !== "pending") wordSpan.classList.add("word-" + practiceWord.status);
+    }
+    parent.append(wordSpan);
+  };
+  for (const segment of segments) {
+    for (const token of segment.text.split(/(\s+)/)) {
+      if (!token) continue;
+      if (/^\s+$/.test(token)) { parent.append(document.createTextNode(token)); wordSpan = null; continue; }
+      if (!wordSpan) openWord();
+      if (segment.className) {
+        const inner = document.createElement("span");
+        inner.className = segment.className;
+        inner.textContent = token;
+        wordSpan.append(inner);
+      } else {
+        wordSpan.append(document.createTextNode(token));
+      }
+    }
+  }
+  parent.append(document.createTextNode(" "));
+}
+
 function renderAyahs() {
   const root = $("readingContent");
   root.replaceChildren();
@@ -242,24 +332,7 @@ function renderAyahs() {
       span.addEventListener("keydown", event => {
         if (event.key === "Enter" || event.key === " ") { event.preventDefault(); span.click(); }
       });
-      const isPracticeAyah = state.practiceSurah === group.surah.id && state.practiceAyah === ayah.number && state.practiceWords.length;
-      if (isPracticeAyah) {
-        const wordNodes = document.createDocumentFragment();
-        state.practiceWords.forEach((word, index) => {
-          const wordSpan = document.createElement("span");
-          wordSpan.className = "recitation-word" + (word.status && word.status !== "pending" ? " word-" + word.status : "");
-          wordSpan.dataset.practiceWord = String(index);
-          wordSpan.textContent = word.text;
-          if (word.status === "correct") wordSpan.setAttribute("aria-label", "تم التعرف على الكلمة");
-          wordNodes.append(wordSpan, document.createTextNode(" "));
-        });
-        span.append(wordNodes);
-      } else {
-        const markup = state.script === "uthmani" && state.tajweedEnabled ? state.tajweedBySurah.get(group.surah.id)?.get(ayah.number) : null;
-        const colored = markup ? tajweedFragment(markup, ayah.text) : null;
-        if (colored) span.append(colored); else span.append(document.createTextNode(ayah.text));
-        span.append(document.createTextNode(" "));
-      }
+      appendAyahWords(span, ayah, group.surah.id);
       const marker = document.createElement("span");
       marker.className = "ayah-marker";
       marker.setAttribute("aria-label", "الآية " + ayah.number);
@@ -280,6 +353,8 @@ function renderAyahs() {
   $("prevSurah").disabled = WIRD_SESSION ? state.pageNumber <= WIRD_SESSION.startPage : state.pageNumber <= 1;
   $("nextSurah").disabled = WIRD_SESSION ? state.pageNumber >= WIRD_SESSION.endPage : state.pageNumber >= 604;
   $("pageJump").value = String(state.pageNumber);
+  applyWordStates();
+  window.dispatchEvent(new CustomEvent("tajweed-rendered", { detail: { pageNumber: state.pageNumber, verses: state.pageVerses.map(v => v.surahId + ":" + v.number) } }));
 }
 async function loadMushafPage(page) {
   const requested = Math.round(Number(page) || 1);
@@ -998,6 +1073,41 @@ loadQuran();
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));
 
 checkAsrAvailability();
+
+
+// Hooks used by smart-recitation.js; keeps page/audio ownership inside app.js.
+window.TAJWEED_READER = {
+  surahNames: SURAH_NAMES,
+  expectedAyahs: EXPECTED_AYAHS,
+  wirdSession: WIRD_SESSION,
+  isWirdVerse,
+  getState: () => ({
+    pageNumber: state.pageNumber,
+    selected: state.selected,
+    pageVerses: state.pageVerses.map(v => ({ surahId: v.surahId, number: v.number, pageNumber: v.pageNumber })),
+    practiceSurah: state.practiceSurah,
+    practiceAyah: state.practiceAyah
+  }),
+  loadPage: loadMushafPage,
+  cachedPageForAyah: (surah, ayah) => {
+    const item = state.surahs[surah - 1]?.ayahs.find(entry => entry.number === ayah);
+    const onPage = state.pageVerses.find(v => v.surahId === surah && v.number === ayah);
+    return onPage ? state.pageNumber : (Number.isInteger(item?.pageNumber) ? item.pageNumber : null);
+  },
+  playAyahAt: async (surah, ayah, options = {}) => {
+    if (!state.surahs[surah - 1]) return false;
+    state.selected = surah;
+    const select = $("surahSelect"); if (select) select.value = String(surah);
+    renderSurahs();
+    await playAyah(ayah, options);
+    return true;
+  },
+  scrollToAyah: (surah, ayah) => {
+    const node = document.querySelector('.ayah[data-surah="' + surah + '"][data-ayah="' + ayah + '"]');
+    if (node) { node.scrollIntoView({ behavior: "smooth", block: "center" }); return true; }
+    return false;
+  }
+};
 
 // Hooks used by the Web Speech fallback (main practice + wird pages); ASR path unchanged.
 window.TAJWEED_PRACTICE = {
