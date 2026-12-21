@@ -211,7 +211,7 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:13px;pa
 .footer-brand{color:var(--ink);font-size:12px;font-weight:700}.footer-brand small{display:block;color:var(--muted);font-size:8px;font-weight:400}
 .loading-state{max-width:390px;margin:90px auto;text-align:center}.loading-symbol{color:var(--gold);font:48px "Amiri Quran",serif}.loading-state h3{font:26px "Amiri Quran",serif;font-weight:400}.loading-state p,.loading-state small{color:var(--muted);font-size:10px;line-height:1.9}
 .muted{color:var(--muted);font-size:10px}
-.tajweed-word{border-radius:3px}.tajweed-word.madda_normal,.tajweed-word.madda_permissible,.tajweed-word.madda_necessary,.tajweed-word.madda_obligatory,.tajweed-word.madda_6{color:#4389c8}.tajweed-word.ghunnah,.tajweed-word.idgham_ghunnah,.tajweed-word.idgham_shafawi{color:#159765}.tajweed-word.ikhafa,.tajweed-word.ikhafa_shafawi,.tajweed-word.iqlab{color:#a45db9}.tajweed-word.qalqalah,.tajweed-word.qalaqah{color:#c18427}.tajweed-word.silent,.tajweed-word.ham_wasl,.tajweed-word.laam_shamsiyah{color:#89958f}
+.tajweed-word{border-radius:3px}.tajweed-word.madda_normal,.tajweed-word.madda_permissible,.tajweed-word.madda_necessary,.tajweed-word.madda_obligatory,.tajweed-word.madda_6{color:#4389c8}.tajweed-word.ghunnah,.tajweed-word.idgham_ghunnah,.tajweed-word.idgham_shafawi,.tajweed-word.idgham_wo_ghunnah,.tajweed-word.idgham_no_ghunnah{color:#159765}.tajweed-word.ikhafa,.tajweed-word.ikhafa_shafawi,.tajweed-word.iqlab{color:#a45db9}.tajweed-word.qalqalah,.tajweed-word.qalaqah{color:#c18427}.tajweed-word.silent,.tajweed-word.ham_wasl,.tajweed-word.laam_shamsiyah{color:#89958f}
 body[data-color-theme="green"]{--accent:#28765e;--accent-strong:#1b5b47;--accent-soft:#e9f4ee;--accent-border:#d2e8db;--gold:#a98c53}
 body[data-color-theme="red"]{--accent:#a64c55;--accent-strong:#843640;--accent-soft:#f8edef;--accent-border:#efd8dc;--gold:#b18b63}
 body[data-color-theme="yellow"]{--accent:#9b7939;--accent-strong:#745a28;--accent-soft:#f7f1e3;--accent-border:#eadfbe;--gold:#a8894e}
@@ -276,7 +276,7 @@ button:disabled{color:var(--disabled)}
 .legend-dot.qalqalah{background:var(--tajweed-qalqalah)}
 .legend-dot.silent{background:var(--tajweed-silent)}
 .tajweed-word.madda_normal,.tajweed-word.madda_permissible,.tajweed-word.madda_necessary,.tajweed-word.madda_obligatory,.tajweed-word.madda_6{color:var(--tajweed-madd)}
-.tajweed-word.ghunnah,.tajweed-word.idgham_ghunnah,.tajweed-word.idgham_shafawi{color:var(--tajweed-ghunnah)}
+.tajweed-word.ghunnah,.tajweed-word.idgham_ghunnah,.tajweed-word.idgham_shafawi,.tajweed-word.idgham_wo_ghunnah,.tajweed-word.idgham_no_ghunnah{color:var(--tajweed-ghunnah)}
 .tajweed-word.ikhafa,.tajweed-word.ikhafa_shafawi,.tajweed-word.iqlab{color:var(--tajweed-ikhfa)}
 .tajweed-word.qalqalah,.tajweed-word.qalaqah{color:var(--tajweed-qalqalah)}
 .tajweed-word.silent,.tajweed-word.ham_wasl,.tajweed-word.laam_shamsiyah{color:var(--tajweed-silent)}

@@ -103,29 +103,83 @@ function renderSurahs() {
   }
 }
 
+// Align tajweed rule segments onto the displayed text without changing it.
+// The markup plain text differs from the display text by a trailing space
+// before the ayah-end marker (and occasionally by marks), so exact string
+// equality rejected every verse. We align base letters with normalization
+// and only color when coverage is high; displayed characters stay original.
+function alignTajweedSegments(segments, expectedText) {
+  const expected = String(expectedText || "");
+  const plain = segments.map(seg => seg.text).join("");
+  if (plain.trim() === expected.trim()) {
+    // Trim-only difference: keep segments, drop outer whitespace.
+    const out = segments.map(seg => ({ ...seg }));
+    while (out.length && !out[0].text.trim()) out.shift();
+    while (out.length && !out[out.length - 1].text.trim()) out.pop();
+    if (out.length) {
+      out[0] = { ...out[0], text: out[0].text.replace(/^\s+/, "") };
+      out[out.length - 1] = { ...out[out.length - 1], text: out[out.length - 1].text.replace(/\s+$/, "") };
+    }
+    return out.filter(seg => seg.text);
+  }
+  const base = ch => {
+    if (/[\u064B-\u065F\u0670\u0640\u06D6-\u06ED\s]/.test(ch)) return "";
+    return ch.replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+  };
+  const plainChars = []; // {ch, rule}
+  for (const seg of segments) for (const ch of seg.text) plainChars.push({ ch, rule: seg.rule || null });
+  const P = plainChars.map((item, i) => ({ b: base(item.ch), i })).filter(item => item.b);
+  const E = [...expected].map((ch, i) => ({ b: base(ch), i })).filter(item => item.b);
+  if (!P.length || !E.length) return null;
+  // LCS alignment on base letters (verses are short enough for DP).
+  const dp = Array.from({ length: P.length + 1 }, () => new Uint16Array(E.length + 1));
+  for (let i = P.length - 1; i >= 0; i--) for (let j = E.length - 1; j >= 0; j--) {
+    dp[i][j] = P[i].b === E[j].b ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  }
+  const coverage = dp[0][0] / E.length;
+  if (coverage < 0.9) return null;
+  const ruleAt = new Array(expected.length).fill(null);
+  let i = 0, j = 0;
+  while (i < P.length && j < E.length) {
+    if (P[i].b === E[j].b) { ruleAt[E[j].i] = plainChars[P[i].i].rule; i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) i++; else j++;
+  }
+  // Marks/diacritics inherit the rule of the preceding base letter.
+  let lastRule = null;
+  const out = [];
+  [...expected].forEach((ch, idx) => {
+    if (base(ch)) lastRule = ruleAt[idx];
+    const rule = base(ch) ? ruleAt[idx] : lastRule;
+    const prev = out[out.length - 1];
+    if (prev && prev.rule === rule) prev.text += ch; else out.push({ text: ch, rule });
+  });
+  return out;
+}
 function tajweedFragment(markup, expectedText) {
   const template = document.createElement("template");
   template.innerHTML = markup;
   template.content.querySelectorAll(".end").forEach(node => node.remove());
-  if (template.content.textContent !== expectedText) return null;
-  const fragment = document.createDocumentFragment();
-  const allowed = new Set(["ham_wasl","laam_shamsiyah","silent","madda_normal","madda_permissible","madda_necessary","madda_obligatory","madda_6","ghunnah","idgham_ghunnah","idgham_no_ghunnah","idgham_shafawi","ikhafa","ikhafa_shafawi","iqlab","qalqalah","qalaqah"]);
-  const copyNode = (node, parent) => {
-    if (node.nodeType === Node.TEXT_NODE) { parent.append(document.createTextNode(node.nodeValue)); return; }
+  const allowed = new Set(["ham_wasl","laam_shamsiyah","silent","madda_normal","madda_permissible","madda_necessary","madda_obligatory","madda_6","ghunnah","idgham_ghunnah","idgham_no_ghunnah","idgham_wo_ghunnah","idgham_shafawi","ikhafa","ikhafa_shafawi","iqlab","qalqalah","qalaqah"]);
+  const segments = [];
+  const collect = (node, rule) => {
+    if (node.nodeType === Node.TEXT_NODE) { if (node.nodeValue) segments.push({ text: node.nodeValue, rule }); return; }
     if (node.nodeType !== Node.ELEMENT_NODE) return;
-    if (node.tagName.toLowerCase() === "tajweed") {
-      const rule = [...node.classList].find(name => allowed.has(name));
-      if (rule) {
-        const span = document.createElement("span");
-        span.className = "tajweed-word " + rule;
-        for (const child of node.childNodes) copyNode(child, span);
-        parent.append(span);
-        return;
-      }
-    }
-    for (const child of node.childNodes) copyNode(child, parent);
+    let next = rule;
+    if (node.tagName.toLowerCase() === "tajweed") next = [...node.classList].find(name => allowed.has(name)) || rule;
+    for (const child of node.childNodes) collect(child, next);
   };
-  for (const node of template.content.childNodes) copyNode(node, fragment);
+  for (const node of template.content.childNodes) collect(node, null);
+  const aligned = alignTajweedSegments(segments, expectedText);
+  if (!aligned) return null;
+  const fragment = document.createDocumentFragment();
+  for (const seg of aligned) {
+    if (seg.rule) {
+      const span = document.createElement("span");
+      span.className = "tajweed-word " + seg.rule;
+      span.textContent = seg.text;
+      fragment.append(span);
+    } else fragment.append(document.createTextNode(seg.text));
+  }
   return fragment;
 }
 
@@ -143,13 +197,12 @@ async function loadTajweed(surah) {
     for (const verse of payload.verses) {
       const parts = String(verse.verse_key || "").split(":").map(Number);
       if (parts[0] !== surah.id || !Number.isInteger(parts[1]) || !verse.text_uthmani_tajweed) continue;
-      const localAyah = surah.ayahs.find(item => item.number === parts[1]);
-      if (localAyah && tajweedFragment(verse.text_uthmani_tajweed, localAyah.text)) annotated.set(parts[1], verse.text_uthmani_tajweed);
+      // Store every verse's markup; alignment is checked at render time
+      // against the displayed text (only some ayahs are cached locally).
+      annotated.set(parts[1], verse.text_uthmani_tajweed);
     }
     state.tajweedBySurah.set(surah.id, annotated);
-    $("tajweedStatus").textContent = annotated.size === surah.verses
-      ? "تم تحميل ألوان التجويد ومطابقة جميع آيات السورة مع النص العثماني."
-      : "تم تلوين " + annotated.size + " من " + surah.verses + " آية بعد المطابقة الحرفية؛ تُركت الآيات غير المتطابقة دون تلوين حفاظًا على النص.";
+    $("tajweedStatus").textContent = "ألوان أحكام التجويد مفعّلة في هذه السورة.";
   } catch (error) {
     $("tajweedStatus").textContent = error.message || "تعذر تحميل ألوان التجويد. يمكنك متابعة القراءة بالنص العثماني المعتاد.";
   } finally {
