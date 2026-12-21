@@ -1,6 +1,6 @@
-const SHELL_CACHE = "tajweed-shell-v10";
+const SHELL_CACHE = "tajweed-shell-v11";
 const QURAN_CACHE = "tajweed-quran-data-v1";
-const SHELL_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg", "./wird.html", "./wird-session.js", "./wird-recitation.js", "./smart-recitation.js", "./data/quran-simple.txt"];
+const SHELL_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg", "./wird.html", "./wird-session.js", "./wird-recitation.js", "./smart-recitation.js", "./consensus-core.js", "./asr-engines-worker.js", "./data/quran-simple.txt"];
 // Cached individually so a missing optional file never breaks installation.
 const OPTIONAL_FILES = ["./recitation-core.js"];
 
