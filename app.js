@@ -388,7 +388,8 @@ function renderAyahs() {
       appendAyahWords(span, ayah, group.surah.id);
       const marker = document.createElement("span");
       marker.className = "ayah-marker";
-      marker.setAttribute("aria-label", "الآية " + ayah.number);
+      marker.setAttribute("aria-label", "تفسير سورة " + group.surah.name + " الآية " + ayah.number);
+      marker.title = "اضغط لتفسير الآية";
       marker.textContent = "۞" + ayah.number + " ";
       span.append(marker);
       text.append(span);
