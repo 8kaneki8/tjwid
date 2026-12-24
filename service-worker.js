@@ -1,6 +1,7 @@
-const SHELL_CACHE = "tajweed-shell-v12";
+const SHELL_CACHE = "tajweed-shell-v13";
 const QURAN_CACHE = "tajweed-quran-data-v1";
-const SHELL_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg", "./wird.html", "./wird-session.js", "./wird-recitation.js", "./smart-recitation.js", "./consensus-core.js", "./asr-engines-worker.js", "./data/quran-simple.txt"];
+const TAFSIR_CACHE = "tajweed-tafsir-v1";
+const SHELL_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg", "./wird.html", "./wird-session.js", "./wird-recitation.js", "./smart-recitation.js", "./tafsir.js", "./consensus-core.js", "./asr-engines-worker.js", "./data/quran-simple.txt"];
 // Cached individually so a missing optional file never breaks installation.
 const OPTIONAL_FILES = ["./recitation-core.js"];
 
@@ -14,7 +15,7 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key.startsWith("tajweed-") && ![SHELL_CACHE, QURAN_CACHE].includes(key)).map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => key.startsWith("tajweed-") && ![SHELL_CACHE, QURAN_CACHE, TAFSIR_CACHE].includes(key)).map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
@@ -40,6 +41,18 @@ self.addEventListener("fetch", event => {
         return response;
       });
       return cached || network;
+    }));
+    return;
+  }
+
+  if (url.hostname === "cdn.jsdelivr.net" && url.pathname.includes("/spa5k/tafsir_api/")) {
+    // Tafsir texts: cache-first (immutable per ayah), fetched only on demand.
+    event.respondWith(caches.open(TAFSIR_CACHE).then(async cache => {
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response.ok && response.type !== "opaque") await cache.put(request, response.clone());
+      return response;
     }));
     return;
   }

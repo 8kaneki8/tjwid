@@ -389,3 +389,62 @@ body.dark .ayah.ayah-just-completed{animation-name:ayah-complete-dark}
 .smart-engine select{padding:.55rem;border-radius:.6rem;max-width:100%}
 .smart-engine-progress{display:flex;align-items:center;gap:.6rem;margin-top:.5rem;flex-wrap:wrap}
 .smart-engine-progress progress{flex:1;min-width:140px;height:1rem}
+
+/* ---- نظام التفسير ---- */
+.mushaf-word{cursor:pointer}
+.mushaf-word:hover{box-shadow:0 0 0 1px var(--accent-border);background:var(--accent-soft)}
+.ayah-marker{cursor:pointer;border-radius:6px}
+.ayah-marker:hover{background:var(--accent-soft)}
+.tafsir-hint{margin:8px 2px 0;color:var(--muted);font-size:10px}
+.tafsir-overlay{position:fixed;inset:0;z-index:120;background:rgba(10,18,30,.45);backdrop-filter:blur(3px);opacity:0;transition:opacity .18s}
+.tafsir-overlay.show{opacity:1}
+.tafsir-panel{position:absolute;inset-inline-end:0;top:0;bottom:0;width:min(680px,100%);display:flex;flex-direction:column;background:var(--surface);color:var(--ink);box-shadow:-18px 0 44px rgba(10,20,40,.25);transform:translateX(-24px);transition:transform .18s;--tafsir-font-size:17px}
+[dir="rtl"] .tafsir-panel{transform:translateX(24px)}
+.tafsir-overlay.show .tafsir-panel{transform:translateX(0)}
+.tafsir-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 12px;border-bottom:1px solid var(--line)}
+.tafsir-head-text{display:flex;flex-direction:column;line-height:1.5}
+.tafsir-kicker{color:var(--gold);font-size:10px;font-weight:700;letter-spacing:.5px}
+.tafsir-title{font-size:18px}
+.tafsir-tools{display:flex;gap:6px}
+.tafsir-tool{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);cursor:pointer;font-size:12px}
+.tafsir-tool:hover{border-color:var(--accent-border);background:var(--accent-soft)}
+.tafsir-close{font-size:15px}
+.tafsir-ayah-box{margin:14px 20px 0;padding:14px 16px;border:1px solid var(--accent-border);border-radius:14px;background:var(--paper)}
+.tafsir-ayah-text{margin:0;color:var(--reader-ink);font:26px/2.1 "Amiri Quran",serif;text-align:center}
+.tafsir-ayah-actions{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.tafsir-action{min-height:36px;padding:0 14px;border:1px solid var(--accent-border);border-radius:10px;background:var(--surface);color:var(--accent-strong);cursor:pointer;font-size:12px;font-weight:600}
+.tafsir-action:hover{background:var(--accent-soft)}
+.tafsir-word-box{margin:12px 20px 0;padding:13px 16px;border:1px solid var(--line);border-radius:14px;background:var(--accent-soft)}
+.tafsir-word-title{display:flex;align-items:baseline;gap:10px}
+.tafsir-word-itself{font:30px/1.6 "Amiri Quran",serif;color:var(--accent-strong)}
+.tafsir-word-meaning{margin:8px 0 4px;font-size:var(--tafsir-font-size);line-height:2}
+.tafsir-word-tahlil{margin:8px 0 4px;font-size:calc(var(--tafsir-font-size) - 2px);line-height:1.9}
+.tafsir-source{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+.tafsir-bar{padding:14px 20px 4px}
+.tafsir-chips{display:flex;gap:7px;flex-wrap:wrap}
+.tafsir-chip{min-height:36px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);color:var(--ink);cursor:pointer;font-size:12px;font-weight:600}
+.tafsir-chip:hover{border-color:var(--accent-border)}
+.tafsir-chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+body.dark .tafsir-chip.active{color:#0d1522}
+.tafsir-compare-toggle{display:inline-flex;align-items:center;gap:7px;margin-top:11px;color:var(--ink);font-size:12px;cursor:pointer}
+.tafsir-body{flex:1;overflow-y:auto;padding:12px 20px 20px;scrollbar-gutter:stable}
+.tafsir-grid{display:grid;gap:14px}
+.tafsir-grid.multi{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.tafsir-block{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--surface-2)}
+.tafsir-block-head{display:flex;flex-direction:column;gap:1px;padding-bottom:9px;margin-bottom:9px;border-bottom:1px solid var(--line)}
+.tafsir-block-head strong{font-size:15px;color:var(--accent-strong)}
+.tafsir-block-head small{color:var(--muted);font-size:10px}
+.tafsir-text p,.tafsir-block>p.tafsir-text{margin:0 0 10px;font-size:var(--tafsir-font-size);line-height:2.05;text-align:justify}
+.tafsir-missing{color:var(--muted);font-size:13px;line-height:1.9}
+.tafsir-loading{color:var(--muted);font-size:13px;padding:10px 2px}
+.tafsir-more{min-height:38px;padding:0 16px;border:1px solid var(--accent-border);border-radius:10px;background:var(--surface);color:var(--accent-strong);cursor:pointer;font-weight:600}
+.tafsir-foot{padding:11px 20px;border-top:1px solid var(--line);color:var(--muted);font-size:10px;line-height:1.8}
+@media(max-width:640px){
+  .tafsir-panel{width:100%}
+  .tafsir-head{padding:13px 14px 10px}
+  .tafsir-ayah-box,.tafsir-word-box{margin-inline:14px}
+  .tafsir-ayah-text{font-size:22px}
+  .tafsir-bar{padding-inline:14px}
+  .tafsir-body{padding-inline:14px}
+  .tafsir-grid.multi{grid-template-columns:1fr}
+}

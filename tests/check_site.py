@@ -58,7 +58,7 @@ for token in ["--primary:", "--secondary:", "--background:", "--elevated:",
               "--text-primary:", "--text-secondary:", "--border:", "--success:",
               "--warning:", "--error:", "--focus:", "--disabled:"]:
     assert token in styles, f"styles.css missing {token}"
-assert "tajweed-shell-v12" in worker and "wird-recitation.js" in worker
+assert "tajweed-shell-v13" in worker and "wird-recitation.js" in worker
 # طبقة الحسم الذكية: حالة مرجحة + تلوين مرحلي أثناء القراءة
 core_js = Path("recitation-core.js").read_text(encoding="utf-8")
 smart_js = Path("smart-recitation.js").read_text(encoding="utf-8")
@@ -80,3 +80,17 @@ for state_class in ["word-correct", "word-current", "word-review", "word-omitted
     assert state_class in styles, state_class
 assert "\\n.recitation-word" not in styles, "literal backslash-n must not break word-state CSS"
 print("Smart recitation checks passed.")
+
+# Tafsir system: loaded on both pages, cached, books registry, honest missing state.
+tafsir_js = Path("tafsir.js").read_text(encoding="utf-8")
+assert "tafsir.js" in html and "tafsir.js" in wird and "tafsir.js" in worker
+for slug in ["ar-tafsir-al-tabari","ar-tafsir-ibn-kathir","ar-tafseer-al-qurtubi",
+             "ar-tafsir-al-baghawi","ar-tafseer-al-saddi","ar-tafsir-al-jalalayn",
+             "ar-tafsir-muyassar","ar-tafseer-tahrir-al-tanwir",
+             "fath-al-qadir-al-shawkani","tafsir-al-razi",
+             "al-muyassar-fi-al-gharib","tahlil-kalimat-al-qur-an"]:
+    assert slug in tafsir_js, slug
+assert "spa5k/tafsir_api" in tafsir_js and "tajweed-tafsir-v1" in worker
+assert "لا يتوفر نص هذا الكتاب" in tafsir_js
+assert ".tafsir-panel" in styles and ".tafsir-chip" in styles
+print("Tafsir checks passed.")

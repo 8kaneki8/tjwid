@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=22">
+  <link rel="stylesheet" href="styles.css?v=23">
   <style>
   body.wird-mode .sidebar,body.wird-mode .welcome-hero,body.wird-mode .progress-panel,body.wird-mode .about-section,body.wird-mode footer{display:none!important}
   body.wird-mode .app-shell{display:block;min-height:100vh}body.wird-mode .app-main{width:100%;max-width:1280px;margin:auto}
@@ -172,6 +172,7 @@ body.wird-mode #dailyWirdSession button,body.wird-mode #dailyWirdSession a{min-h
                 <label class="bookmark-select"><span class="sr-only">المواضع المحفوظة</span><select id="bookmarksSelect" aria-label="الانتقال إلى موضع محفوظ"><option value="">العلامات المحفوظة</option></select></label>
                 <button id="deleteBookmark" class="bookmark-delete" type="button" disabled>حذف</button>
               </div>
+              <p class="tafsir-hint">۞ اضغط كلمة لتفسيرها، أو علامة الآية لتفسير الآية والتبديل بين كتب التفسير.</p>
               <div id="readingContent" class="reading-content">
                 <div class="loading-state"><div class="loading-symbol">۞</div><h3>القرآن الكريم</h3><p>يجري تجهيز بيانات المصحف من مصدر موثوق.</p><small>لن نعرض نصًا قرآنيًا قبل التحقق من مصدره وسلامته.</small></div>
               </div>
@@ -204,7 +205,7 @@ body.wird-mode #dailyWirdSession button,body.wird-mode #dailyWirdSession a{min-h
               </div>
               <p id="audioAyahStatus" class="audio-status" aria-live="polite">اختر آية أو ابدأ التلاوة من أول السورة.</p>
               <audio id="recitationAudio" controls preload="none"></audio>
-              <p class="audio-note">يمكنك الضغط على أي آية في المصحف للاستماع إليها. الصوتيات عبر <a href="https://everyayah.com/" target="_blank" rel="noopener noreferrer">EveryAyah</a>.</p>
+              <p class="audio-note">اضغط أي كلمة في المصحف لتفسيرها، وعلامة ۞ بعد الآية لتفسير الآية كاملة، ومن نافذة التفسير يمكنك الاستماع للآية. الصوتيات عبر <a href="https://everyayah.com/" target="_blank" rel="noopener noreferrer">EveryAyah</a>.</p>
             </div>
           </section>
 
@@ -256,5 +257,6 @@ body.wird-mode #dailyWirdSession button,body.wird-mode #dailyWirdSession a{min-h
   <script src="recitation-core.js?v=3" defer></script>
   <script src="consensus-core.js?v=1" defer></script>
   <script src="smart-recitation.js?v=4" defer></script>
+  <script src="tafsir.js?v=1" defer></script>
 </body>
 </html>
