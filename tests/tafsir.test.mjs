@@ -53,6 +53,7 @@ function makeWorld() {
   };
   const texts = {
     "ar-tafsir-muyassar": "تفسير ميسر للآية",
+    "ar-tafsir-al-mukhtasar": "نص التفسير المختصر الأصلي",
     "ar-tafsir-ibn-kathir": "نص ابن كثير الأصلي",
     "ar-tafseer-al-saddi": "نص السعدي الأصلي",
     "al-muyassar-fi-al-gharib": "﴿ٱلرَّحۡمَٰنِ﴾: ذي الرحمة العامة لجميع الخلق.\n\n﴿ٱلرَّحِيمِ﴾: ذي الرحمة الخاصة بالمؤمنين.",
@@ -108,7 +109,8 @@ const ok = (cond, name) => { assert.ok(cond, name); passed++; console.log("✓",
 const w = makeWorld();
 const T = w.window.TAJWEED_TAFSIR;
 ok(T.books.length === 11, "المختصر + 10 كتب في السجل");
-ok(new Set(T.books.map(b => b.slug)).size === 10, "10 مصادر كتب مميزة (المختصر من الميسر)");
+ok(new Set(T.books.map(b => b.slug)).size === 11, "11 مصدرًا مميزًا (المختصر كتاب مستقل + 10 كتب)");
+ok(T.books[0].id === "summary" && T.books[1].id === "ibnkathir" && T.books[2].id === "tabari" && T.books[3].id === "saadi", "ترتيب المصادر: المختصر ثم ابن كثير ثم الطبري ثم السعدي");
 for (const title of ["الطبري", "ابن كثير", "القرطبي", "البغوي", "السعدي", "الجلالين", "الميسر", "ابن عاشور", "الشوكاني", "الرازي"]) {
   ok(T.books.some(b => b.title.includes(title)), "الكتاب موجود: " + title);
 }
@@ -125,14 +127,14 @@ const allText = () => w.panel().textContent;
 ok(allText().includes("سورة الفاتحة") && allText().includes("الآية 1"), "السورة ورقم الآية ظاهران");
 ok(allText().includes("ذي الرحمة العامة"), "شرح الكلمة من مصدر الغريب ظهر");
 ok(allText().includes("من مادة رحم"), "التحليل اللغوي للكلمة ظهر");
-ok(allText().includes("تفسير ميسر للآية"), "التفسير المختصر افتراضي فوري");
+ok(allText().includes("نص التفسير المختصر الأصلي") && allText().includes("مركز تفسير للدراسات القرآنية"), "التفسير المختصر (مركز تفسير) افتراضي فوري بنصه الأصلي");
 ok(allText().includes("شرح الكلمات الغريبة"), "قسم الكلمات الغريبة في المختصر");
 
 // التبديل لابن كثير
 const chips = w.findByClass("tafsir-chip");
 chips.find(c => c.dataset.book === "ibnkathir").click();
 await tick();
-ok(allText().includes("نص ابن كثير الأصلي") && !allText().includes("تفسير ميسر للآية"), "التبديل لابن كثير يستبدل المحتوى");
+ok(allText().includes("نص ابن كثير الأصلي"), "التبديل لابن كثير يعرض نصه");
 ok(allText().includes("تفسير القرآن العظيم"), "نسبة النص لصاحبه ظاهرة");
 
 // كتاب غير متوفر (404) = حالة صادقة

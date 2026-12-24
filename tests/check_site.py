@@ -88,7 +88,7 @@ for slug in ["ar-tafsir-al-tabari","ar-tafsir-ibn-kathir","ar-tafseer-al-qurtubi
              "ar-tafsir-al-baghawi","ar-tafseer-al-saddi","ar-tafsir-al-jalalayn",
              "ar-tafsir-muyassar","ar-tafseer-tahrir-al-tanwir",
              "fath-al-qadir-al-shawkani","tafsir-al-razi",
-             "al-muyassar-fi-al-gharib","tahlil-kalimat-al-qur-an"]:
+             "ar-tafsir-al-mukhtasar","al-muyassar-fi-al-gharib","tahlil-kalimat-al-qur-an"]:
     assert slug in tafsir_js, slug
 assert "spa5k/tafsir_api" in tafsir_js and "tajweed-tafsir-v1" in worker
 assert "لا يتوفر نص هذا الكتاب" in tafsir_js
