@@ -11,12 +11,12 @@
 
   // سجل الكتب — قابل للتوسع: أضف كتابًا بسطر واحد (slug من مصدر البيانات).
   var BOOKS = [
-    { id: "summary", title: "التفسير المختصر", author: "من التفسير الميسر", slug: "ar-tafsir-muyassar", summary: true, quranComId: 16 },
-    { id: "tabari", title: "تفسير الطبري", author: "جامع البيان — محمد بن جرير الطبري", slug: "ar-tafsir-al-tabari" },
+    { id: "summary", title: "التفسير المختصر", author: "مركز تفسير للدراسات القرآنية", slug: "ar-tafsir-al-mukhtasar", summary: true },
     { id: "ibnkathir", title: "تفسير ابن كثير", author: "تفسير القرآن العظيم — ابن كثير", slug: "ar-tafsir-ibn-kathir" },
+    { id: "tabari", title: "تفسير الطبري", author: "جامع البيان — محمد بن جرير الطبري", slug: "ar-tafsir-al-tabari" },
+    { id: "saadi", title: "تفسير السعدي", author: "تيسير الكريم الرحمن — عبد الرحمن السعدي", slug: "ar-tafseer-al-saddi", quranComId: 91 },
     { id: "qurtubi", title: "تفسير القرطبي", author: "الجامع لأحكام القرآن — القرطبي", slug: "ar-tafseer-al-qurtubi" },
     { id: "baghawi", title: "تفسير البغوي", author: "معالم التنزيل — البغوي", slug: "ar-tafsir-al-baghawi" },
-    { id: "saadi", title: "تفسير السعدي", author: "تيسير الكريم الرحمن — عبد الرحمن السعدي", slug: "ar-tafseer-al-saddi", quranComId: 91 },
     { id: "jalalayn", title: "تفسير الجلالين", author: "المحلّي والسيوطي", slug: "ar-tafsir-al-jalalayn" },
     { id: "muyassar", title: "التفسير الميسر", author: "مجمع الملك فهد لطباعة المصحف", slug: "ar-tafsir-muyassar", quranComId: 16 },
     { id: "ibnashur", title: "تفسير ابن عاشور", author: "التحرير والتنوير — محمد الطاهر بن عاشور", slug: "ar-tafseer-tahrir-al-tanwir" },
@@ -326,10 +326,11 @@
     els.wordBox.append(title, el("p", "tafsir-loading", "جارٍ جلب شرح الكلمة من مصدره…"));
     return Promise.all([
       fetchTafsir(GHARIB.slug, state.surah, state.ayah).catch(function () { return { ok: false }; }),
-      fetchTafsir(TAHLIL.slug, state.surah, state.ayah).catch(function () { return { ok: false }; })
+      fetchTafsir(TAHLIL.slug, state.surah, state.ayah).catch(function () { return { ok: false }; }),
+      fetchTafsir(bookById("summary").slug, state.surah, state.ayah).catch(function () { return { ok: false }; })
     ]).then(function (results) {
       if (requestId !== state.requestId || !state.word) return;
-      var gharib = results[0], tahlil = results[1];
+      var gharib = results[0], tahlil = results[1], mukhtasar = results[2];
       els.wordBox.replaceChildren(title);
       var entry = gharib.ok ? findWordMeaning(parseGharib(gharib.text), state.word) : null;
       if (entry) {
@@ -339,6 +340,10 @@
       } else {
         els.wordBox.append(el("p", "tafsir-missing",
           "لا يوجد شرح مخصص موثوق لهذه الكلمة في مصدر الغريب المتاح لهذه الآية؛ انظر معناها في سياق الآية من التفسير المختصر بالأسفل، أو اختر كتابًا لعرض قول المفسر في الآية."));
+      }
+      if (mukhtasar.ok) {
+        els.wordBox.append(el("p", "tafsir-word-meaning", mukhtasar.text),
+          el("small", "tafsir-source", "معنى الآية وسياق الكلمة بنص «التفسير المختصر» — مركز تفسير للدراسات القرآنية."));
       }
       var line = tahlil.ok ? findTahlilLine(tahlil.text, state.word) : null;
       if (line) {
